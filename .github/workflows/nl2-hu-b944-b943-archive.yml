@@ -1,0 +1,40 @@
+name: B944 B943 archive and rank109 boundary inventory
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['tools/hu_b944_b943_archive.py', '.github/workflows/nl2-hu-b944-b943-archive.yml']
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Verify B943 ZIPs and historical rank109 boundary inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/hu_b944_b943_archive.py prepare "$RUNNER_TEMP/b944"
+      - name: Independent full model route and exact-board audit
+        run: |
+          node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
+          bash tools/hu_exact_batch_audit.sh data/nl2_hu_multiboard_status_current.json
+      - name: Create detached archival candidate only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/hu_b944_b943_archive.py upload "$RUNNER_TEMP/b944"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B944-b943-archive-candidate
+          path: ${{ runner.temp }}/b944
+          if-no-files-found: warn
+          retention-days: 90
