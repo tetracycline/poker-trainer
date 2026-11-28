@@ -1,0 +1,7 @@
+# B943 — frequency-priority rank104/105 new fixed-turn upper-bound screen
+
+B942 source run 46172883413 and full audit 46172883357 succeeded. Four original native negative turns were replayed byte-identically without solver invocation; nine immutable files were accepted in 196a7c336e102521027eb9cdd4084545f199eee1 via expected_sha. No rank92/93/94 promotion and no repeat of the four B941 jobs.
+
+Next equal-frequency ranks104/105 (0.383122% per hand each): B850/B906/B907 found b75 missing from old turn menus and zero common prior pairs on the screened b50 turns. B910/B911 used **b33** roots for different ranks106/107, with zero pair upper bounds on three roots. B943 uses the four already-authenticated B524 **b50** original root pairs and screens new fixed-turn category upper bounds for 104/105, with no native invocation. For 105 exclude the prior exported turns and their canonical orbits. For 104 a positive class witness at an old boundary is not a b75 action: it would still need exact parent weights, exact size, historical native identity clearance, both actual strategies, and full audit. No inferred weights or future card selection as certificate. Retain negative scope only to these four source pairs. No automatic dispatch, no registry changes. Source and independent full batch audit pending. PR stays draft/open. No force push.
+
+Last recomputed 158 CERT / 234 APPROX, 84.700987% modeled node opportunity coverage, 30 high-frequency APPROX. No formal promotion, lock or nonpolarized addition.
