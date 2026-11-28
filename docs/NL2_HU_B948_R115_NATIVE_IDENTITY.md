@@ -1,0 +1,7 @@
+# B948 — rank115 exact ingress and historical native identity review
+
+B947 [source audit](https://github.com/tetracycline/poker-trainer/actions/runs/46199254146) and [full audit](https://github.com/tetracycline/poker-trainer/actions/runs/46199254059) passed. Six evidence files accepted at 7914afd2f2128e645ebfba160bb4971ae8a7e220. Rank115 has three weighted class upper bounds: 7h6d4s/8c, 7h6c4h/8d and /8s; the last two are suit-isomorphic. Rank116 has no unused weighted turn in the three selected sources.
+
+B532/B559 already used 7h6d4s/8c for a different river action and actor. Inspect actual native job bytes and geometry before considering reuse, never re-solve completed roots or subgames just to change the displayed target. The two remaining turn candidates share one suit orbit; count at most one independent continuation identity. Recheck the native boundary weights, rendered action contract and SPR, and retain the distinction between the original half-pot flop and the trainer's example third-pot size. Existing jobs are conservative reuse/block signals, not certification. Review GitHub original B532 artifacts and archived native job identities. No global duplicate clearance, no driver invocation or certification changes. B948 pending audit.
+
+Current actual coverage from B947: 158 CERT / 234 APPROX / 0 EST, 84.700987% modeled node opportunity share; 30 high-frequency APPROX. Zero new formal certifications/locks/50%-pot candidates. PR #2 open draft only, no merge or force push.
