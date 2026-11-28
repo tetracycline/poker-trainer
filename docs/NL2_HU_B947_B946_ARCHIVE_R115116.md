@@ -1,0 +1,7 @@
+# B947 — B946 archive and rank115/116 existing-source boundary inventory
+
+B946 [source screen 46193942648](https://github.com/tetracycline/poker-trainer/actions/runs/46193942648) and [full audit 46193942698](https://github.com/tetracycline/poker-trainer/actions/runs/46193942698) completed successfully at 577ddaffe1528da710ef7e96256c0ac45a6ea8a0. The actual source screen reports GTO / historical dual-policy class upper-bound counts 44/44, 47/44, 43/43, 0/0, 47/44 for 3s3h2d, 4s4h2d, 2c2d4h, 3c3d4h, 5c5d2h respectively. All five have zero exported x-x turns and zero exact weighted witnesses. No promotion or continuation dispatch. Archive the original ZIP after verifying its SHA, receipts and original source pins; do not repeat the screen.
+
+Next equal-frequency ranks 115/116 (0.328858% per hand): examine only untested weighted turn boundaries from the four B729 b50 roots and three completed original B375/B391 b33 roots. Exclude already solved exact turns and cancelled B423 jobs. No native solve. The selected sources are not the full rank universe; static class upper bounds are not a full two-policy proof or permission to dispatch. B947 candidate audit pending; no registry mutation.
+
+Recomputed from current registry and frozen 392 weights: 158 CERT / 234 APPROX / 0 EST; modeled node opportunity share 84.700987%; 30 high-frequency APPROX. Zero formal certifications, locks or 50% additions. PR #2 open draft only; no merge, force-push or Actions polling.
