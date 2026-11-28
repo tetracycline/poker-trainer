@@ -1,4 +1,4 @@
-name: B945 rank114 paired-root checked ingress screen
+name: B946 repair B945 rank114 read-only ingress screen
 on:
   push:
     branches: [fix/nl2-hu-lines-audit-20261118]
@@ -19,6 +19,8 @@ jobs:
         with: {fetch-depth: 2, persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
+      - name: Install identical classifier dependency used by B943
+        run: python -m pip install -q numpy phevaluator==0.5.3.1
       - name: Screen five archived paired flop roots for new rank114 ingress
         env:
           GH_TOKEN: ${{ github.token }}
@@ -30,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: B945-rank114-paired-ingress
+          name: B946-rank114-paired-ingress
           path: ${{ runner.temp }}/b945
           if-no-files-found: warn
           retention-days: 90

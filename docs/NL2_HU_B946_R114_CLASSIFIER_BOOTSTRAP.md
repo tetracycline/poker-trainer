@@ -1,0 +1,7 @@
+# B946 — repair B945 classifier bootstrap (rank114, 0.339105%/hand)
+
+B945 source screen run [46188532034](https://github.com/tetracycline/poker-trainer/actions/runs/46188532034), job 141113796927, failed before executing the screen: import chain hu_b568_caller_rivers → hu_b552_measured_sb_rivers → lines_pipeline/vclass.py raised ModuleNotFoundError: No module named 'phevaluator'. Independent full batch audit [46188532000](https://github.com/tetracycline/poker-trainer/actions/runs/46188532000) succeeded at d62e2e79ab01e8d9b24ce1fdef0a2d09937baa69; the source screen itself is NOT PASS and yielded no board evidence.
+
+Install the same numpy and pinned phevaluator==0.5.3.1 bootstrap already used by B943, preserve the five original source pins and exact same screening and reach rules, and pin the immediate failed parent in the guard. No native solver invocation, no repeat of any successfully screened source, no registry changes. The existing workflow path is reused to avoid dispatching two equivalent screens. B946 source and full audits pending. Historical dual-policy bounds are not conditional NL2 lock evidence.
+
+Recomputed directly from the frozen 392 weights and current registry: 158 CERT / 234 APPROX / 0 EST, modeled node opportunity share 84.700987%, 30 APPROX >=0.2% per hand. Zero formal certifications, locks or nonpolarized additions. PR #2 remains open draft, no merge or force push.

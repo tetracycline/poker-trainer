@@ -11,7 +11,7 @@ from hu_b568_caller_rivers import hand_cell
 from hu_sequential_cfr_reach import accepted,cardkey
 from hu_b580_rank27_rivers import suit_isomorphism_class
 
-BASE="d2d3769f74463d922c61d0552bb368d2db175efb"
+BASE="d62e2e79ab01e8d9b24ce1fdef0a2d09937baa69"
 PINS={
 "3s3h2d":("B492","7d","049d12c638375c34d99d9d9763f487a98aa515e5","25c0ce8e7912b5797ec58c7de525c477cb932dbe"),
 "4s4h2d":("B492","8s","d6636f05545b7e33b63b9fafd8e1c67260406285","8df24484142f7b164c90d91769d4c3034ab4723a"),
@@ -26,6 +26,8 @@ def guard():
     assert os.environ["GITHUB_REPOSITORY"]==REPO and os.environ["GITHUB_REF"]=="refs/heads/"+BRANCH
     assert git("rev-parse","HEAD")==h and git("rev-parse","HEAD^")==BASE
     assert (p["state"],p["draft"],p["merged"],p["head"]["repo"]["full_name"],p["head"]["ref"],p["head"]["sha"])==("open",True,False,REPO,BRANCH,h)
+    failed=api("/actions/runs/46188532034")
+    assert (failed["head_sha"],failed["status"],failed["conclusion"])==(BASE,"completed","failure")
     a=read("data/solver_evidence/b944_b943_archive/rank109_boundary_inventory.json")
     assert len(a["rows"])==5 and not any(r["untested_mono_exported_turns"] for r in a["rows"])
     return h
