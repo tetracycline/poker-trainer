@@ -144,6 +144,8 @@ def main():
     a.add_argument('--manifest',required=True,type=pathlib.Path)
     args=a.parse_args()
     if not 1<=args.turn_count<=3:a.error('turn-count 1..3')
+    if args.version != 'gto' and not args.lock_marginals_by_street:
+        a.error('B958: new EXP dispatch requires --lock-marginals-by-street; legacy shadowed sources are read-only')
     authenticated_profile=None
     using_authenticated_parent=any((args.authenticated_original_gto_flop,
                                     args.authenticated_original_gto_manifest,
@@ -231,12 +233,15 @@ def main():
                          full_sha256=sha(src/'v8_build/build/pf_data.json'))
     spot=pipeline.SPOTS[args.spot]
     original_locks=pipeline.lock_list
+    from hu_b958_dispatch_guard import validate_dispatch_locks
     def lock_list(spot,ver,board):
         rules, records = make_fallbacks(spot,ver,pool,original_locks,board,args.lock_marginals_by_street)
         if args.measured_bb_flop_lead:
             index, = [i for i, rule in enumerate(rules) if rule['pat'] == '^$']
             assert records[index]['pat'] == '^$'
             rules[index], records[index] = measured_caller_flop_lead(pool)
+        if ver != 'gto':
+            validate_dispatch_locks(records,rules,pool,assumed=spot in RULES)
         return rules, records
     pipeline.lock_list=lock_list
     flop_menu={'full':SIZES,'sb-75-only':['75%']}.get(args.flop_size_profile,['50%'])
@@ -247,6 +252,9 @@ def main():
         kwargs['iters']=1700
         j=orig_make(*pos,**kwargs)
         j['flop_oop']=j['flop_ip']=','.join(flop_menu)
+        # Compare the actual serialized job with the already validated rule list.
+        if args.version != 'gto' and j.get('locks') != kwargs.get('locks'):
+            raise ValueError('B958: native job lock list differs from preflight')
         return j
     pipeline.make_job=sized_make
     if args.allow_turn_lead:
