@@ -1,0 +1,42 @@
+name: B962 B961 immutable archive and exact note/native price boundaries
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['.github/workflows/nl2-hu-b962-b961-archive-price-boundaries.yml']
+permissions: {contents: write, actions: read, pull-requests: read}
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - run: mv pinned-solver "$RUNNER_TEMP/pinned-solver"
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install -q numpy phevaluator==0.5.3.1
+      - name: Verify exact existing B961 artifact without solver
+        run: python tools/hu_b962_archive_b961.py prepare "$RUNNER_TEMP/b962"
+      - name: Full independent audit
+        run: |
+          node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
+          bash tools/hu_exact_batch_audit.sh data/nl2_hu_multiboard_status_current.json
+      - name: Prepare detached candidate only, no ref mutation
+        run: python tools/hu_b962_archive_b961.py upload "$RUNNER_TEMP/b962"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B962-b961-archive-price-boundaries
+          path: ${{ runner.temp }}/b962
+          if-no-files-found: warn
+          retention-days: 90
