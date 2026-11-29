@@ -1,0 +1,33 @@
+name: B952 ISO dual boundary and rank148 geometry
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['tools/hu_b952_iso_joint_boundary.py', '.github/workflows/nl2-hu-b952-iso-joint-boundary.yml']
+permissions: {contents: read, actions: read, pull-requests: read}
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install -q numpy phevaluator==0.5.3.1
+      - name: Check original dual-policy physical boundary and next-rank geometry
+        run: python tools/hu_b952_iso_joint_boundary.py "$RUNNER_TEMP/b952/report.json"
+      - name: Full independent audit
+        run: |
+          node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
+          bash tools/hu_exact_batch_audit.sh data/nl2_hu_multiboard_status_current.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B952-ISO-joint-boundary
+          path: ${{ runner.temp }}/b952
+          if-no-files-found: warn
+          retention-days: 90
