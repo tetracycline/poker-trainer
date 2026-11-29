@@ -1,4 +1,4 @@
-name: B970 archive and read-only replay B969 high-turn negatives
+name: B971 repair B970 original-root archive replay
 on:
   push:
     branches: [fix/nl2-hu-lines-audit-20261118]
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: B970-b969-replay-receipts
+          name: B971-b969-replay-receipts
           path: ${{ runner.temp }}/b970
           if-no-files-found: warn
           retention-days: 90

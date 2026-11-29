@@ -7,7 +7,8 @@ from hu_b886_detached_price_candidate import api, git, sha, REPO, BRANCH
 from hu_b895_archive_r158 import coverage
 import hu_b711_bb_lead_rivers as n
 from hu_sequential_cfr_reach import accepted
-BASE="0c579b75b0e55be75c7832e8abf5700e413fbe47"
+BASE="0c579b75b0e55be75c7832e8abf5700e413fbe47"  # native producer, immutable
+PARENT="595324f8ceb9519dd835417ec56fa01c5c3bb494"  # failed replay, not native producer
 RUN=46314431613
 AUDIT=46314431549
 PREFIX=Path("data/solver_evidence/b970_b969_archive")
@@ -19,13 +20,16 @@ TARGETS={
  ("8h7h3c","Ac"):(15330953855,"e2e4b14819a1fea1e6a25b17b6e20eafd4d9c88af6915dcfaafb76a72543b152","8c38361b3a40795a1939edea86f6e31e1e5db9b80ad80fbf64a3a30a45f5b62f",(69,214,0,170)),
  ("8h7h3c","Ad"):(15331082983,"4f3dc90a80be8b16b213c7950c296edf3cb0c5a777b0ba45b1e7573f4051a630","e61780912ba88ff90259c0e89cb0654dc068bc6ccec38d662b941a636e99361e",(148,202,0,140)),
 }
-ROOTS={"7h6h2c":"b908_source_review/bb-7h6h2c.zip","8h7h3c":"b907_readonly_gate/b905-plan-8h7h3c.zip"}
+ROOTS={
+ "7h6h2c":("NL2_B844_CO_BB_7H6H2C.zip","790ef957e607ee6b5e78a770a58a1d98b4b15e5ce7d9a7acd918565be601b129","15b4a2606e359d7ba0321741109026263ccb626b"),
+ "8h7h3c":("NL2_B844_CO_BB_8H7H3C.zip","026c6b4de189a1c29c56d3edc8a51bd6121850c8c62991af4cb41a55b33aeb34","9b558de3d20ec9840129a8f4a8a782ae95ca9726"),
+}
 def dump(p,obj):
     p.write_text(json.dumps(obj,sort_keys=True,indent=2)+"\n")
 def guard():
     h=os.environ["GITHUB_SHA"]; p=api("/pulls/2")
     assert os.environ["GITHUB_REPOSITORY"]==REPO and os.environ["GITHUB_REF"]=="refs/heads/"+BRANCH
-    assert git("rev-parse","HEAD")==h and git("rev-parse","HEAD^")==BASE
+    assert git("rev-parse","HEAD")==h and git("rev-parse","HEAD^")==PARENT
     assert (p["state"],p["draft"],p["merged"],p["head"]["repo"]["full_name"],p["head"]["ref"],p["head"]["sha"])==("open",True,False,REPO,BRANCH,h)
     return h
 def source_runs():
@@ -49,14 +53,24 @@ def review(f,t,raw,jhash,expected_counts,cov):
     assert not job.get("locks") and job.get("hero") is None
     assert (sub["flop"],sub["pot"],sub["stack"])==(f,1100,9475)
     assert 0<=sub["info"]["gto_expl_pct"]<=.5 and sub["info"]["gto_expl_pct"]==proof["gto_gap_pct"] and not sub["info"].get("lock_stats")
-    root_bytes=(Path("data/solver_evidence")/ROOTS[f]).read_bytes()
-    assert sha(root_bytes)==rec["root_archive_sha256"]
+    # B969 used the original B844 native archive, not the later plan ZIP.
+    archive,expected_digest,manifest_blob=ROOTS[f]
+    evidence=Path("data/solver_evidence")
+    manifest_path=evidence/"b964_b963_archive"/(f+".json")
+    assert git("hash-object",str(manifest_path))==manifest_blob
+    manifest=json.loads(manifest_path.read_bytes()); deny=manifest["original_native_denylist"]
+    assert (deny["archive"],deny["archive_sha256"],manifest["source_archive_sha256"])==(archive,expected_digest,expected_digest)
+    original_run=api("/actions/runs/"+str(deny["original_source_run"]))
+    assert (original_run["head_sha"],original_run["head_branch"],original_run["status"],original_run["conclusion"])==("3adcd4ccbf81e2f7946f7ddbb9ea88436ecd2a4f",BRANCH,"completed","success")
+    root_bytes=(evidence/archive).read_bytes()
+    assert sha(root_bytes)==rec["root_archive_sha256"]==expected_digest
     with zipfile.ZipFile(io.BytesIO(root_bytes)) as z:
         assert z.testzip() is None
         rp=json.loads(z.read("proof.json")); rr=z.read("flop/result.json")
         assert sha(rr)==rp["root_source_sha256"]==rec["root_sha256"]
         assert sha(z.read("flop/job.json"))==rp["root_job_sha256"]==rec["root_job_sha256"]
         assert all(sha(z.read(k))==v for k,v in rp["native_file_sha256"].items())
+        assert {k:sha(z.read(k)) for k in z.namelist() if k.endswith("/job.json")}==deny["native_job_sha256"]
         routes_raw=z.read("rendered-routes.json")
     root=json.loads(rr)
     assert (rp["flop"],rp["spot"],rp["actor"],rp["flop_line"])==(f,"CO_BB",0,"x b50 c")
@@ -84,7 +98,7 @@ def review(f,t,raw,jhash,expected_counts,cov):
     assert proof["native_flop_solves"]==proof["actor_locked_turn_subgames"]==proof["formal_cert_promotions"]==proof["formal_lock_additions"]==proof["formal_nonpolarized_additions"]==0
     assert proof["gto_turn_subgames"]==1 and all(not v for v in proof["common_by_rank"].values())
     assert proof["positive_distinct_flops_by_rank"]=={"92":0,"93":0,"94":0}
-    return dict(flop=f,turn=t,job_sha256=jhash,result_sha256=sha(rb),root_sha256=sha(rr),gap_pct=proof["gto_gap_pct"],river_rows={k:len(v) for k,v in replay.items()},rank92_turn_b33_local=counts[0],rank92_ip_call_local=counts[1],rank93_turn_b50_local=counts[2],rank93_ip_call_local=counts[3],rank94_not_extracted=True,full_line_positive_rows=0,classification="BLOCKED_ZERO_JOINT_GTO_REACH",native_reruns=0)
+    return dict(flop=f,turn=t,job_sha256=jhash,result_sha256=sha(rb),root_sha256=sha(rr),root_archive=archive,root_archive_sha256=expected_digest,root_manifest_git_blob_sha=manifest_blob,gap_pct=proof["gto_gap_pct"],river_rows={k:len(v) for k,v in replay.items()},rank92_turn_b33_local=counts[0],rank92_ip_call_local=counts[1],rank93_turn_b50_local=counts[2],rank93_ip_call_local=counts[3],rank94_not_extracted=True,full_line_positive_rows=0,classification="BLOCKED_ZERO_JOINT_GTO_REACH",native_reruns=0)
 def prepare(out):
     h=guard(); cov=coverage(); assert not git("status","--porcelain")
     runs,jobs=source_runs()
@@ -118,7 +132,7 @@ def upload(out):
         assert actual==expected
         entries.append(dict(path=path,mode="100644",type="blob",sha=actual))
     tree=api("/git/trees",dict(base_tree=api("/git/commits/"+h)["tree"]["sha"],tree=entries))["sha"]
-    c=api("/git/commits",dict(message="B970 archive independently replayed B969 zero-joint-reach native sources; no promotions",tree=tree,parents=[h]))
+    c=api("/git/commits",dict(message="B971 archive independently replayed B969 zero-joint-reach native sources; no promotions",tree=tree,parents=[h]))
     assert c["tree"]["sha"]==tree and [x["sha"] for x in c["parents"]]==[h]
     result=dict(p,candidate_commit=c["sha"],candidate_tree=tree,expected_sha=h,ref_updated=False,candidate_only=True,full_audit_completed=True,blobs=entries)
     dump(out/"detached-candidate.json",result);print(json.dumps(result))
