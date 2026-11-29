@@ -20,7 +20,8 @@ def dump(p,obj):p.write_text(json.dumps(obj,sort_keys=True,ensure_ascii=False,in
 def guard():
  h=os.environ["GITHUB_SHA"];p=api("/pulls/2")
  assert os.environ["GITHUB_REPOSITORY"]==REPO and os.environ["GITHUB_REF"]=="refs/heads/"+BRANCH
- assert git("rev-parse","HEAD")==h and git("rev-parse","HEAD^")==BASE
+ assert git("rev-parse","HEAD")==h and git("rev-parse","HEAD^")=="8f3c1e080dd2df2c24c40822819894820b67a428"
+ assert git("rev-parse",h+"^^")==BASE
  assert (p["state"],p["draft"],p["merged"],p["head"]["repo"]["full_name"],p["head"]["ref"],p["head"]["sha"])==("open",True,False,REPO,BRANCH,h)
  return h
 def fetch(out):

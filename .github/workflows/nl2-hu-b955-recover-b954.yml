@@ -1,4 +1,4 @@
-name: B955 read-only B954 native recovery and audited archive
+name: B956 read-only B954 recovery workspace repair
 on:
   push:
     branches: [fix/nl2-hu-lines-audit-20261118]
@@ -19,8 +19,10 @@ jobs:
         with:
           repository: tetracycline/poker-solver
           ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
-          path: ${{ runner.temp }}/pinned-solver
+          path: pinned-solver
           persist-credentials: false
+      - name: Move read-only source checkout outside the audited working tree
+        run: mv pinned-solver "$RUNNER_TEMP/pinned-solver"
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: python -m pip install -q numpy phevaluator==0.5.3.1
@@ -35,7 +37,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: B955-B954-recovery
+          name: B956-B954-recovery
           path: |
             ${{ runner.temp }}/b955
             data/solver_evidence/b955_b954_archive
