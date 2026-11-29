@@ -1,0 +1,59 @@
+name: B950 rank136 distinct low-turn continuation
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['tools/hu_b950_rank136_low_turn.py', '.github/workflows/nl2-hu-b950-rank136-low-turn.yml']
+permissions: {contents: read, actions: read, pull-requests: read}
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      NODE_OPTIONS: --max-old-space-size=1536
+      PYTHONDONTWRITEBYTECODE: '1'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Authenticate original and fail closed on duplicate history
+        run: |
+          set -euo pipefail
+          python -m pip install numpy phevaluator==0.5.3.1
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/45271606730" | jq -e '.head_sha=="19b59d0dc6342d7f51019d7796bc1e0b2525306c" and .conclusion=="success" and .status=="completed"'
+          expected=$(jq -r '.observations[] | select(.flop=="Ah7d4c") | .artifact_sha256' data/nl2_hu_b652_rank136_results.json)
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/14865802214" | jq -e --arg sha "$expected" '.name=="B652-R136-Ah7d4c" and .digest==("sha256:"+$sha) and .expired==false and .workflow_run.id==45271606730 and .workflow_run.head_sha=="19b59d0dc6342d7f51019d7796bc1e0b2525306c"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/14865802214/zip" > "$RUNNER_TEMP/b652.zip"
+          echo "$expected  $RUNNER_TEMP/b652.zip" | sha256sum -c -
+          python tools/hu_b950_rank136_low_turn.py --preflight --solver pinned-solver --archive "$RUNNER_TEMP/b652.zip" --output "$RUNNER_TEMP/preflight" --receipt "$RUNNER_TEMP/b950-history.json"
+      - name: Build pinned solver only after dedup passes
+        run: |
+          set -euo pipefail
+          git clone -q https://github.com/b-inary/postflop-solver.git pinned-solver/postflop/postflop-solver
+          git -C pinned-solver/postflop/postflop-solver checkout -q 9d1509fe5077d019825f833eed04b16d342dfda1
+          (cd pinned-solver/postflop/pfdriver; RUSTFLAGS='-A dangerous_implicit_autorefs' CARGO_BUILD_JOBS=2 cargo build --release --locked)
+      - name: Solve one new continuation and replay without driver
+        run: |
+          set -euo pipefail
+          args=(--solver pinned-solver --archive "$RUNNER_TEMP/b652.zip" --output "$RUNNER_TEMP/b950-source" --receipt "$RUNNER_TEMP/b950-history.json")
+          python tools/hu_b950_rank136_low_turn.py "${args[@]}" --driver pinned-solver/postflop/pfdriver/target/release/pfdriver
+          cp "$RUNNER_TEMP/b950-source/proof.json" "$RUNNER_TEMP/b950-proof"
+          python tools/hu_b950_rank136_low_turn.py "${args[@]}"
+          cmp "$RUNNER_TEMP/b950-proof" "$RUNNER_TEMP/b950-source/proof.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B950-R136-Ah7d4c-3s
+          path: |
+            ${{ runner.temp }}/b950-source
+            ${{ runner.temp }}/b950-history.json
+          if-no-files-found: warn
+          retention-days: 90
