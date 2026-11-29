@@ -1,0 +1,53 @@
+name: B954 repaired rank139 exact one-third preflight and continuation
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['tools/hu_b954_rank139_third.py', '.github/workflows/nl2-hu-b954-rank139-third.yml']
+permissions: {contents: read, actions: read, pull-requests: read}
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=1536
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: python -m pip install -q numpy phevaluator==0.5.3.1
+      - name: Authenticate both exact original policies and deduplicate historical native menus
+        id: preflight
+        run: |
+          python tools/hu_b954_rank139_third.py preflight --out "$RUNNER_TEMP/b954-rank139"
+          echo "dispatch=$(jq -r .dispatch_allowed "$RUNNER_TEMP/b954-rank139/preflight.json")" >> "$GITHUB_OUTPUT"
+      - name: Build the pinned solver only if the exact new sizing history is clear
+        if: steps.preflight.outputs.dispatch == 'true'
+        run: |
+          set -euo pipefail
+          git clone -q https://github.com/b-inary/postflop-solver.git pinned-solver/postflop/postflop-solver
+          git -C pinned-solver/postflop/postflop-solver checkout -q 9d1509fe5077d019825f833eed04b16d342dfda1
+          (cd pinned-solver/postflop/pfdriver; RUSTFLAGS='-A dangerous_implicit_autorefs' CARGO_BUILD_JOBS=2 cargo build --release --locked)
+      - name: Solve distinct one-third continuations and replay existing results without driver
+        if: steps.preflight.outputs.dispatch == 'true'
+        run: |
+          set -euo pipefail
+          args=(native --out "$RUNNER_TEMP/b954-rank139" --solver pinned-solver)
+          python tools/hu_b954_rank139_third.py "${args[@]}" --driver pinned-solver/postflop/pfdriver/target/release/pfdriver
+          python tools/hu_b954_rank139_third.py "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B954-rank139-exact-third
+          path: ${{ runner.temp }}/b954-rank139
+          if-no-files-found: warn
+          retention-days: 90

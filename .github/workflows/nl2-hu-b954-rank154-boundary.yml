@@ -1,0 +1,33 @@
+name: B954 independent rank154 exact low-board root boundary inventory
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['tools/hu_b954_rank154_boundary.py', '.github/workflows/nl2-hu-b954-rank154-boundary.yml']
+permissions: {contents: read, actions: read, pull-requests: read}
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install -q numpy phevaluator==0.5.3.1
+      - name: Inventory original low-board dual-policy weighted boundaries without solving
+        run: python tools/hu_b954_rank154_boundary.py "$RUNNER_TEMP/b954-rank154/report.json"
+      - name: Full independent audit
+        run: |
+          node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
+          bash tools/hu_exact_batch_audit.sh data/nl2_hu_multiboard_status_current.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B954-rank154-original-boundary
+          path: ${{ runner.temp }}/b954-rank154
+          if-no-files-found: warn
+          retention-days: 90
