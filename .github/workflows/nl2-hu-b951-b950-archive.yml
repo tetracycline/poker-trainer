@@ -1,0 +1,41 @@
+name: B951 archive B950 and ISO next ingress
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['tools/hu_b951_b950_archive.py', '.github/workflows/nl2-hu-b951-b950-archive.yml']
+permissions: {contents: write, actions: read, pull-requests: read}
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      PYTHONDONTWRITEBYTECODE: '1'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install -q numpy phevaluator==0.5.3.1
+      - name: Replay completed B950 and inspect next ISO ingress
+        run: python tools/hu_b951_b950_archive.py prepare "$RUNNER_TEMP/b951" pinned-solver
+      - name: Independent full model route and exact-board audit
+        run: |
+          node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
+          bash tools/hu_exact_batch_audit.sh data/nl2_hu_multiboard_status_current.json
+      - name: Create detached archival candidate only
+        run: python tools/hu_b951_b950_archive.py upload "$RUNNER_TEMP/b951"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B951-archive-ISO-ingress-candidate
+          path: ${{ runner.temp }}/b951
+          if-no-files-found: warn
+          retention-days: 90
