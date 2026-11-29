@@ -1,0 +1,36 @@
+name: B970 archive and read-only replay B969 high-turn negatives
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['.github/workflows/nl2-hu-b970-b969-replay.yml']
+permissions: {contents: write, actions: read, pull-requests: read}
+jobs:
+  receipts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install -q numpy phevaluator==0.5.3.1
+      - name: Replay source without any solver driver
+        run: python tools/hu_b970_b969_replay.py prepare "$RUNNER_TEMP/b970"
+      - name: Full independent audit
+        run: |
+          set -euo pipefail
+          node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
+          bash tools/hu_exact_batch_audit.sh data/nl2_hu_multiboard_status_current.json
+      - name: Prepare detached archive after full audit without ref update
+        run: python tools/hu_b970_b969_replay.py upload "$RUNNER_TEMP/b970"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B970-b969-replay-receipts
+          path: ${{ runner.temp }}/b970
+          if-no-files-found: warn
+          retention-days: 90
