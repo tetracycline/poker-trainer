@@ -1,0 +1,43 @@
+name: B955 read-only B954 native recovery and audited archive
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['tools/hu_b955_recover_b954.py', '.github/workflows/nl2-hu-b955-recover-b954.yml']
+permissions: {contents: write, actions: read, pull-requests: read}
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: ${{ runner.temp }}/pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install -q numpy phevaluator==0.5.3.1
+      - name: Recover and replay existing raw native outputs only
+        run: python tools/hu_b955_recover_b954.py prepare "$RUNNER_TEMP/b955" "$RUNNER_TEMP/pinned-solver"
+      - name: Full independent audit
+        run: |
+          node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
+          bash tools/hu_exact_batch_audit.sh data/nl2_hu_multiboard_status_current.json
+      - name: Prepare audited detached archive candidate without ref write
+        run: python tools/hu_b955_recover_b954.py upload "$RUNNER_TEMP/b955"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B955-B954-recovery
+          path: |
+            ${{ runner.temp }}/b955
+            data/solver_evidence/b955_b954_archive
+          if-no-files-found: warn
+          retention-days: 90
