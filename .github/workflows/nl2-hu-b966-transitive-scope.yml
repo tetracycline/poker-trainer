@@ -1,0 +1,35 @@
+name: B966 archive B965 and transitive historical source inventory
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['.github/workflows/nl2-hu-b966-transitive-scope.yml']
+permissions: {contents: write, actions: read, pull-requests: read}
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install -q pyyaml numpy phevaluator==0.5.3.1
+      - name: Archive verified B965 and inventory pinned transitive sources without executing historical code
+        run: python tools/hu_b966_transitive_scope.py prepare "$RUNNER_TEMP/b966"
+      - name: Full independent audit
+        run: |
+          node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
+          bash tools/hu_exact_batch_audit.sh data/nl2_hu_multiboard_status_current.json
+      - name: Prepare detached archive commit only after audit; never change refs
+        run: python tools/hu_b966_transitive_scope.py upload "$RUNNER_TEMP/b966"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B966-transitive-scope
+          path: ${{ runner.temp }}/b966
+          if-no-files-found: warn
+          retention-days: 90
