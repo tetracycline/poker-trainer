@@ -1,0 +1,42 @@
+name: B994 rank158 five-candidate native job identity preflight
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - tools/hu_b994_r158_five_identity.py
+      - .github/workflows/nl2-hu-b994-r158-five-identity.yml
+      - data/nl2_hu_b994_b993_source_log_receipt.json
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Verify completed source and freeze five exact dual-policy root specifications
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip -q install numpy phevaluator==0.5.3.1
+          python -m py_compile tools/hu_b994_r158_five_identity.py
+          python tools/hu_b994_r158_five_identity.py pinned-solver "$RUNNER_TEMP/b994"
+          git diff --exit-code -- data nl2.js nl2_hu_model.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B994-R158-five-native-job-identity-preflight
+          path: ${{ runner.temp }}/b994
+          if-no-files-found: warn
+          retention-days: 90
