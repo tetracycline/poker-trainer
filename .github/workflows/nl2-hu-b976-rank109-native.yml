@@ -1,0 +1,75 @@
+name: B976 rank109 exact native roots with finite identity gate
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['tools/hu_b976_rank109_native.py', '.github/workflows/nl2-hu-b976-rank109-native.yml']
+permissions: {contents: read, actions: read, pull-requests: read}
+jobs:
+  solve:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    strategy:
+      fail-fast: false
+      matrix:
+        flop: [9h5h2h, 9h5h3c]
+    env:
+      FLOP: ${{ matrix.flop }}
+      GH_TOKEN: ${{ github.token }}
+      RAYON_NUM_THREADS: 2
+      NODE_OPTIONS: --max-old-space-size=3072
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Verify completed B975 ZIP and targeted prior identities
+        id: gate
+        run: |
+          set -euo pipefail
+          python -m pip -q install numpy phevaluator==0.5.3.1
+          python -m py_compile tools/hu_b976_rank109_native.py
+          python tools/hu_b976_rank109_native.py --preflight --flop "$FLOP" --output "$RUNNER_TEMP/b976"
+          if python -c 'import json,sys;sys.exit(not json.load(open(sys.argv[1]))["can_dispatch_native"])' "$RUNNER_TEMP/b976/preflight.json"; then
+            echo "clear=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "clear=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.clear == 'true'
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.clear == 'true'
+        with:
+          repository: b-inary/postflop-solver
+          ref: 9d1509fe5077d019825f833eed04b16d342dfda1
+          path: pinned-solver/postflop/postflop-solver
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.gate.outputs.clear == 'true'
+      - name: Build pinned driver
+        if: steps.gate.outputs.clear == 'true'
+        working-directory: pinned-solver/postflop/pfdriver
+        run: RUSTFLAGS='-A dangerous_implicit_autorefs' CARGO_BUILD_JOBS=2 cargo build --release --locked
+      - name: Execute only new fixed job and replay native outputs
+        if: steps.gate.outputs.clear == 'true'
+        run: |
+          set -euo pipefail
+          args=(--flop "$FLOP" --output "$RUNNER_TEMP/b976" --solver pinned-solver)
+          python tools/hu_b976_rank109_native.py "${args[@]}" --driver pinned-solver/postflop/pfdriver/target/release/pfdriver
+          cp "$RUNNER_TEMP/b976/proof.json" "$RUNNER_TEMP/b976-original-proof.json"
+          python tools/hu_b976_rank109_native.py "${args[@]}"
+          cmp "$RUNNER_TEMP/b976-original-proof.json" "$RUNNER_TEMP/b976/proof.json"
+          git diff --exit-code -- data nl2.js nl2_hu_model.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B976-R109-${{ matrix.flop }}
+          path: ${{ runner.temp }}/b976
+          if-no-files-found: warn
+          retention-days: 90
