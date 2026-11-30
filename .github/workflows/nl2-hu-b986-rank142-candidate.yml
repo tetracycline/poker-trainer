@@ -1,0 +1,37 @@
+name: NL2 B986 rank142 exact-menu candidate preflight
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - .github/workflows/nl2-hu-b986-rank142-candidate.yml
+      - tools/hu_b986_rank142_candidate.py
+      - data/solver_evidence/b986_rank142_candidate/**
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Replay completed source artifacts only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/tetracycline/poker-trainer/actions/artifacts/15390348613/zip > "$RUNNER_TEMP/b985.zip"
+          gh api repos/tetracycline/poker-trainer/actions/artifacts/14781369897/zip > "$RUNNER_TEMP/b458-gto.zip"
+          python tools/hu_b986_rank142_candidate.py "$RUNNER_TEMP/b985.zip" "$RUNNER_TEMP/b458-gto.zip" "$RUNNER_TEMP/b986"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b986-rank142-candidate
+          path: ${{ runner.temp }}/b986/
+          if-no-files-found: error
