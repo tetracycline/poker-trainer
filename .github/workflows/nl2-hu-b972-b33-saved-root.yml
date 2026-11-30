@@ -1,0 +1,20 @@
+name: B972 saved b33 flop prior-action upper bound
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - tools/hu_b972_b33_saved_root.py
+      - .github/workflows/nl2-hu-b972-b33-saved-root.yml
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Replay original B524 prior-action masks only
+        run: python tools/hu_b972_b33_saved_root.py
