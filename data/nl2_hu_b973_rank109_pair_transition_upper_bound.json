@@ -1,0 +1,135 @@
+{
+  "schema": "NL2_B973_R109_RANK_ONLY_NECESSARY_PAIR_TRANSITION_V1",
+  "rank": 109,
+  "frequency_pct_per_hand": 0.378763,
+  "model_id": "ln-opfr-r_model-1txz51y",
+  "spot": "UTG_CO",
+  "route": {
+    "flop": [
+      "low:0",
+      "low:1",
+      "low:2",
+      "low:3",
+      "low:4",
+      "mid_high:1",
+      "mid_high:2",
+      "mid_high:3",
+      "mid_high:4",
+      "KQ_high:2",
+      "A_high:1",
+      "A_high:2",
+      "paired:1",
+      "paired:2",
+      "mono:0",
+      "mono:1",
+      "mono:2"
+    ],
+    "turn": [
+      "mono:0"
+    ],
+    "river": {
+      "mono:0": "下注 ¾"
+    }
+  },
+  "source_git_blobs": {
+    "tools/lines_pipeline/vclass.py": "512f315c14baa2eb1af908a9f3cbc1f68d57e533",
+    "tools/lines_pipeline/common.py": "7338a5593f19dd878aba5cb21690bc9cf90365b3",
+    "tools/lines_pipeline/run10_common.py": "9422f8fdff8dfeca245bae48ded7fc38353332f0",
+    "tools/hu_b568_caller_rivers.py": "e69bda7fe46c3dd18a48dee1bb97f965ab2813f7",
+    "tools/hu_b536_sb_barrels.py": "35a120d45ed01523800cc89fbe5523ab30b9fb9e",
+    "tools/hu_b619_utg_routes.cjs": "146d958d6d981cd101ab6aae556e462a8b800d74",
+    "data/solver_evidence/b944_b943_archive/rank109_boundary_inventory.json": "b8d8a2ab91be376915e666ae61a537d3d99fc517"
+  },
+  "rows": {
+    "low:1": {
+      "rank_patterns": 56,
+      "rank_combinations_checked": 66248,
+      "flop_pair_upper_bound": 4368,
+      "turn_TPG_upper_bound": 0
+    },
+    "low:2": {
+      "rank_patterns": 56,
+      "rank_combinations_checked": 66248,
+      "flop_pair_upper_bound": 17290,
+      "turn_TPG_upper_bound": 0
+    },
+    "mid_high:1": {
+      "rank_patterns": 64,
+      "rank_combinations_checked": 75712,
+      "flop_pair_upper_bound": 5460,
+      "turn_TPG_upper_bound": 0
+    },
+    "mid_high:2": {
+      "rank_patterns": 64,
+      "rank_combinations_checked": 75712,
+      "flop_pair_upper_bound": 22100,
+      "turn_TPG_upper_bound": 0
+    },
+    "KQ_high:2": {
+      "rank_patterns": 100,
+      "rank_combinations_checked": 118300,
+      "flop_pair_upper_bound": 37115,
+      "turn_TPG_upper_bound": 0
+    },
+    "A_high:1": {
+      "rank_patterns": 66,
+      "rank_combinations_checked": 78078,
+      "flop_pair_upper_bound": 6435,
+      "turn_TPG_upper_bound": 0
+    },
+    "A_high:2": {
+      "rank_patterns": 66,
+      "rank_combinations_checked": 78078,
+      "flop_pair_upper_bound": 25740,
+      "turn_TPG_upper_bound": 0
+    },
+    "paired:1": {
+      "rank_patterns": 169,
+      "rank_combinations_checked": 199446,
+      "flop_pair_upper_bound": 7722,
+      "turn_TPG_upper_bound": 0
+    },
+    "paired:2": {
+      "rank_patterns": 169,
+      "rank_combinations_checked": 199446,
+      "flop_pair_upper_bound": 27040,
+      "turn_TPG_upper_bound": 0
+    },
+    "mono:1": {
+      "rank_patterns": 286,
+      "rank_combinations_checked": 338338,
+      "flop_pair_upper_bound": 25740,
+      "turn_TPG_upper_bound": 0
+    },
+    "mono:2": {
+      "rank_patterns": 286,
+      "rank_combinations_checked": 338338,
+      "flop_pair_upper_bound": 102245,
+      "turn_TPG_upper_bound": 0
+    }
+  },
+  "blocked_flop_cells": [
+    "low:1",
+    "low:2",
+    "mid_high:1",
+    "mid_high:2",
+    "KQ_high:2",
+    "A_high:1",
+    "A_high:2",
+    "paired:1",
+    "paired:2",
+    "mono:1",
+    "mono:2"
+  ],
+  "remaining_unexcluded_flop_cells": [
+    "low:0",
+    "low:3",
+    "low:4",
+    "mid_high:3",
+    "mid_high:4",
+    "mono:0"
+  ],
+  "scope": "Rank-only over-approximation of the pinned classifier; suits, stronger-hand overrides, ranges, action frequencies, and both-seat compatibility omitted. Counts are rank combinations (can overlap across texture labels), not hand frequencies or native solutions. Zero is a structural necessary-condition exclusion for these rendered cells only; remaining cells are not certified or dispatch cleared.",
+  "native_solves": 0,
+  "formal_cert_promotions": 0
+}

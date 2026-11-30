@@ -1,0 +1,22 @@
+name: B973 rank109 necessary rank-class ingress gate
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - tools/hu_b973_rank109_pair_transition.py
+      - data/nl2_hu_b973_rank109_pair_transition_upper_bound.json
+      - data/solver_evidence/b973_b972_receipt.json
+      - .github/workflows/nl2-hu-b973-rank109-ingress.yml
+permissions:
+  contents: read
+jobs:
+  rank-class-upper-bound:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Recompute exhaustive rank-only necessary condition and verify pinned classifier and rendered route
+        run: python tools/hu_b973_rank109_pair_transition.py
