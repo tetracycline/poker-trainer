@@ -1,0 +1,27 @@
+name: NL2 B984 rank142 saved-job identity inventory
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - tools/hu_b984_rank142_saved_jobs.py
+      - .github/workflows/nl2-hu-b984-rank142-saved-jobs.yml
+      - data/solver_evidence/b984_b983_rank142/**
+permissions:
+  contents: read
+jobs:
+  source-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python tools/hu_b984_rank142_saved_jobs.py "$RUNNER_TEMP/b984-report.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b984-rank142-saved-job-inventory
+          path: ${{ runner.temp }}/b984-report.json
