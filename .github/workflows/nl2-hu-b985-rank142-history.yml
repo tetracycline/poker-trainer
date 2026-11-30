@@ -1,0 +1,28 @@
+name: NL2 B985 rank142 historical source inventory
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - .github/workflows/nl2-hu-b985-rank142-history.yml
+      - tools/hu_b985_rank142_history.py
+      - data/solver_evidence/b985_b984_rank142/**
+permissions:
+  contents: read
+jobs:
+  source-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python tools/hu_b985_rank142_history.py "$RUNNER_TEMP/b985-history.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b985-rank142-history
+          path: ${{ runner.temp }}/b985-history.json
