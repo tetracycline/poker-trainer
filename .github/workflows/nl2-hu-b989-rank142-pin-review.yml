@@ -1,0 +1,41 @@
+name: NL2 B989 rank142 imported default and legacy wrapper reconciliation
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - '.github/workflows/nl2-hu-b989-rank142-pin-review.yml'
+      - 'tools/hu_b989_rank142_pin_review.py'
+      - 'data/solver_evidence/b989_rank142_pin_review/**'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          fetch-depth: 0
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Check immutable archives and historical solver pin sources without native work
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 15406168140 14593135733 14591863459; do
+            gh api repos/tetracycline/poker-trainer/actions/artifacts/$id/zip > "$RUNNER_TEMP/$id.zip"
+          done
+          python tools/hu_b989_rank142_pin_review.py "$RUNNER_TEMP" pinned-solver "$RUNNER_TEMP/b989-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b989-rank142-pin-review
+          path: ${{ runner.temp }}/b989-review.json
+          if-no-files-found: error
