@@ -1,4 +1,4 @@
-"""B978: reuse the authenticated B532 7h6d4s/8c GTO source for rank115.
+"""B979: corrected B978 replay; reuse the authenticated B532 7h6d4s/8c GTO source for rank115.
 No native driver, no registry edits, no inferred river strategy or NL2 certification.
 """
 import collections
@@ -18,7 +18,7 @@ from hu_b568_caller_rivers import hand_cell
 from hu_sequential_cfr_reach import accepted, cardkey
 from hu_trainer_route_gate import compatible
 
-BASE = "7d23d40a1ab5d7b7a0cc931ac58ffbe079531c51"
+BASE = "9e02d8132d8c1e7d514996b8f0efa9d37c6fa8f3"
 SOURCE = "e490aeaf41c36e054a6f8790dbd66cf26e35dbb2"
 RUN, JOB, AID = 45119248711, 137508986016, 14793354999
 DIGEST = "624c4a7bcc4e8d90d347473c6927076a1e5e6a9d2c0c20b7709ec67684af57b8"
@@ -163,10 +163,16 @@ def main(out):
                 z.extract(entry,target)
         runouts=read("data/nl2_hu_b532_flops.json")["27"][FLOP]
         src=authenticate(rootdir,FLOP,TURN,runouts,"gto")
-        assert src["subgame_job"] is not None and src["subgame_job"]["hero"] is None
+        assert src["subgame_job"] is not None
+        # Native GTO job schema omits hero and locks; explicit null is equivalent.
+        # original()/authenticate() already independently validate the same convention.
+        job = src["subgame_job"]
+        assert job.get("hero") is None and not job.get("locks")
+        assert src["root_job"].get("hero") is None and not src["root_job"].get("locks")
+        assert src["version"] == "gto"
         assert "33%" in src["subgame_job"]["turn_ip"].split(",")
         result=evaluate(src,route,contract)
-        source=dict(root_sha256=src["root_sha256"],subgame_sha256=src["source_sha256"],job_sha256=JOB_SHA,
+        source=dict(gto_job_hero_key_present="hero" in job, gto_job_hero=job.get("hero"), gto_job_locks_present=bool(job.get("locks")), root_sha256=src["root_sha256"],subgame_sha256=src["source_sha256"],job_sha256=JOB_SHA,
                     original_turn_menu=src["subgame_job"]["turn_ip"],root_gap=src["root"]["info"]["gto_expl_pct"],subgame_gap=src["subgame"]["info"]["gto_expl_pct"])
     out.mkdir(parents=True,exist_ok=False)
     report=dict(head=head,rank=115,model=MID,coverage=cov,source=source,source_run=RUN,source_job=JOB,source_artifact=AID,source_zip_sha256=DIGEST,

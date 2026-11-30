@@ -1,4 +1,4 @@
-name: B978 rank115 existing B532 exact turn policy replay
+name: B979 rank115 B532 schema-corrected replay
 on:
   push:
     branches: [fix/nl2-hu-lines-audit-20261118]
@@ -23,7 +23,7 @@ jobs:
       - name: Replay exact saved strategy, not a native solve
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tools/hu_b978_rank115_b532_replay.py "$RUNNER_TEMP/b978"
+        run: python tools/hu_b978_rank115_b532_replay.py "$RUNNER_TEMP/b979"
       - name: Independent static model and route audit
         run: |
           node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: B978-rank115-b532-replay
-          path: ${{ runner.temp }}/b978
+          name: B979-rank115-b532-replay
+          path: ${{ runner.temp }}/b979
           if-no-files-found: warn
           retention-days: 90
