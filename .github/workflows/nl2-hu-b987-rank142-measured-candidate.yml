@@ -1,0 +1,41 @@
+name: NL2 B987 rank142 measured-only downstream lock preflight
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - .github/workflows/nl2-hu-b987-rank142-measured-candidate.yml
+      - tools/hu_b987_rank142_measured_candidate.py
+      - data/solver_evidence/b987_rank142_measured_candidate/**
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reproduce candidate pair without native solve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/tetracycline/poker-trainer/actions/artifacts/15397071355/zip > "$RUNNER_TEMP/b986.zip"
+          python tools/hu_b987_rank142_measured_candidate.py "$RUNNER_TEMP/b986.zip" pinned-solver "$RUNNER_TEMP/b987"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b987-rank142-measured-candidate
+          path: ${{ runner.temp }}/b987/
+          if-no-files-found: error
