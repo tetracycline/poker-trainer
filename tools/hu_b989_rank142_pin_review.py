@@ -20,7 +20,38 @@ def sub_defaults(body):
     value,=[n.value for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=="SUB" for t in n.targets)]
     assert isinstance(value,ast.Call) and isinstance(value.func,ast.Name) and value.func.id=="dict" and not value.args
     return {k.arg:ast.literal_eval(k.value) for k in value.keywords}
+def generator_review(body):
+    # Historical Git blobs need not be executable Python. Preserve the original
+    # source and mark parse errors as unresolved, never as proof of no mutation.
+    pattern=r"\bSUB\b|\b(?:turn_oop|river_oop)\b"
+    try:
+        tree=ast.parse(body)
+    except SyntaxError as e:
+        return dict(parse_status="UNRESOLVED_HISTORICAL_SYNTAX_ERROR",
+                    syntax_error=dict(message=e.msg,line=e.lineno,column=e.offset,text=e.text),
+                    size_mutation_review=[],
+                    lexical_only_hits=[dict(line=i,code=line) for i,line in enumerate(body.splitlines(),1) if re.search(pattern,line)],
+                    can_exclude_runtime_mutation=False)
+    relevant=[]
+    for n in ast.walk(tree):
+        if isinstance(n,(ast.Assign,ast.AnnAssign,ast.AugAssign,ast.Call)):
+            s=ast.get_source_segment(body,n) or ""
+            if len(s)<2000 and re.search(pattern,s):
+                relevant.append(dict(line=n.lineno,code=s))
+    return dict(parse_status="AST_REVIEWED_STATIC_ONLY",syntax_error=None,
+                size_mutation_review=relevant,lexical_only_hits=[],
+                can_exclude_runtime_mutation=False)
+
+def selftest_generator_review():
+    valid=generator_review("j.update(SUB)\n")
+    assert valid["parse_status"]=="AST_REVIEWED_STATIC_ONLY" and valid["size_mutation_review"]
+    broken=generator_review("j.update(SUB)\npattern = 'unterminated\n")
+    assert broken["parse_status"]=="UNRESOLVED_HISTORICAL_SYNTAX_ERROR"
+    assert broken["syntax_error"]["line"]==2 and broken["lexical_only_hits"]
+    assert not broken["can_exclude_runtime_mutation"] and not valid["can_exclude_runtime_mutation"]
+
 def main(downloads,solver,out):
+    selftest_generator_review()
     r=json.loads(REC.read_bytes());downloads=Path(downloads)
     with checked(downloads/"15406168140.zip",r["b988_artifact_sha256"]) as z:
         assert z.namelist()==["b988-review.json"]
@@ -69,16 +100,11 @@ def main(downloads,solver,out):
         if row["category"]!="GENERIC_GENERATOR":continue
         b=git("cat-file","blob",row["blob_sha"]);body=b.decode()
         assert r["candidate_turn_oop"] not in row["explicit_turn_oop_overrides"]
-        tree=ast.parse(body)
-        relevant=[]
-        for n in ast.walk(tree):
-            if isinstance(n,(ast.Assign,ast.AnnAssign,ast.AugAssign,ast.Call)):
-                s=ast.get_source_segment(body,n) or ""
-                # Exclude enclosing unrelated calls; collect exact fragments only.
-                if len(s)<2000 and re.search(r"\bSUB\b|\b(?:turn_oop|river_oop)\b",s):
-                    relevant.append(dict(line=n.lineno,code=s))
-        generators.append(dict(blob_sha=row["blob_sha"],explicit_turn_oop_overrides=row["explicit_turn_oop_overrides"],size_mutation_review=relevant))
+        review=generator_review(body)
+        generators.append(dict(blob_sha=row["blob_sha"],source_sha256=sha(b),
+                               explicit_turn_oop_overrides=row["explicit_turn_oop_overrides"],**review))
     assert len(generators)==33
+    unresolved_syntax=[g['blob_sha'] for g in generators if g['parse_status']=='UNRESOLVED_HISTORICAL_SYNTAX_ERROR']
     # All historic workflow versions (including deleted/replaced). Identify indirect
     # calls with their solver pins; unresolved pins or inputs are emitted, not waived.
     locations=defaultdict(set)
@@ -113,9 +139,9 @@ def main(downloads,solver,out):
     rows=list(reg.values());cert=[x for x in rows if x["label"]=="CERT-MULTIBOARD"];approx=[x for x in rows if x["label"]=="APPROX"]
     w=lambda xs:sum(Decimal(str(x["estimated_nl2_occurrence_opportunity_frac"])) for x in xs)
     coverage=str((100*w(cert)/w(rows)).quantize(Decimal(".000001")))
-    report=dict(rank=142,default_sub=defaults,legacy_archive_rows=archive_rows,wrappers=wrappers,generators=generators,callsites=callsites,
+    report=dict(rank=142,default_sub=defaults,legacy_archive_rows=archive_rows,wrappers=wrappers,generators=generators,unresolved_historical_syntax_blobs=unresolved_syntax,callsites=callsites,
                 CERT=len(cert),APPROX=len(approx),coverage_pct=coverage,high_approx=sum(x["estimated_nl2_occurrence_opportunity_frac"]>=.002 for x in approx),
                 dispatch_allowed=False,cert_eligible=False,native_solves=0,cert_promotions=0,limitations=r["limitations"])
     Path(out).write_text(json.dumps(report,indent=2)+"\n")
-    print(json.dumps(dict(rank=142,default_sub=defaults,legacy_native_jobs=sum(len(x["jobs"]) for x in archive_rows),generator_versions=len(generators),workflow_callsite_versions=len(callsites),CERT=len(cert),APPROX=len(approx),coverage_pct=coverage,dispatch_allowed=False)))
+    print(json.dumps(dict(rank=142,default_sub=defaults,legacy_native_jobs=sum(len(x["jobs"]) for x in archive_rows),generator_versions=len(generators),unresolved_historical_syntax_blobs=unresolved_syntax,workflow_callsite_versions=len(callsites),CERT=len(cert),APPROX=len(approx),coverage_pct=coverage,dispatch_allowed=False)))
 if __name__=="__main__":main(*sys.argv[1:])
