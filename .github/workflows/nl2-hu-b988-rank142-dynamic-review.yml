@@ -1,0 +1,34 @@
+name: NL2 B988 rank142 dynamic history source review
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - '.github/workflows/nl2-hu-b988-rank142-dynamic-review.yml'
+      - 'tools/hu_b988_rank142_dynamic_review.py'
+      - 'data/solver_evidence/b988_rank142_dynamic_review/**'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Replay completed source identities and classify historic entrypoints without solver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 15397071355 15402350959 14520527280; do
+            gh api repos/tetracycline/poker-trainer/actions/artifacts/$id/zip > "$RUNNER_TEMP/$id.zip"
+          done
+          python tools/hu_b988_rank142_dynamic_review.py "$RUNNER_TEMP/15397071355.zip" "$RUNNER_TEMP/15402350959.zip" "$RUNNER_TEMP/14520527280.zip" "$RUNNER_TEMP/b988-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b988-rank142-dynamic-review
+          path: ${{ runner.temp }}/b988-review.json
+          if-no-files-found: error
