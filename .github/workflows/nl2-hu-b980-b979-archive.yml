@@ -1,0 +1,39 @@
+name: B980 archive authenticated B979 exact rank115 replay
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['tools/hu_b980_b979_archive.py', '.github/workflows/nl2-hu-b980-b979-archive.yml']
+permissions: {contents: write, actions: read, pull-requests: read}
+jobs:
+  receipts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install -q numpy phevaluator==0.5.3.1
+      - name: Authenticate original archived GTO and replay saved policy only
+        run: python tools/hu_b980_b979_archive.py prepare "$RUNNER_TEMP/b980"
+      - name: Full independent static model and route audit
+        run: |
+          set -euo pipefail
+          python tools/hu_apply_cert_extensions.py --out "$RUNNER_TEMP/registry.json"
+          cmp data/nl2_hu_multiboard_status_current.json "$RUNNER_TEMP/registry.json"
+          node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
+          bash tools/hu_exact_batch_audit.sh data/nl2_hu_multiboard_status_current.json
+          python tools/hu_current_medium_coverage.py --out "$RUNNER_TEMP/medium.json"
+      - name: Prepare detached immutable archive without any ref update
+        run: python tools/hu_b980_b979_archive.py upload "$RUNNER_TEMP/b980"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B980-b979-archive-receipts
+          path: ${{ runner.temp }}/b980
+          if-no-files-found: warn
+          retention-days: 90
