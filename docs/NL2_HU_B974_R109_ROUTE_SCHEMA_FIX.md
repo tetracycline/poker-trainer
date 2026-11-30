@@ -1,0 +1,3 @@
+# B974 — B973 report route schema correction
+
+Static post-push self-review found the frozen report omitted the renderer's `route.id`, which is required by the B973 exact route equality assertion. Added the existing model id `ln-opfr-r_model-1txz51y`; compared the corrected full route object against the already archived B944 route, exact equality. This corrects only the report schema; all independently computed rows, registry counts, source pins and scope remain unchanged. No Actions polling, no solver rerun, no new certifications. B973/B974 Actions results have not been inspected; do not claim PASS until the corrected source and full audits complete. PR #2 stays open draft.
