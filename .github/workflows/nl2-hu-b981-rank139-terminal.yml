@@ -1,0 +1,39 @@
+name: NL2 B981 rank139 terminal action gate
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - tools/hu_b981_rank139_terminal.cjs
+      - tools/hu_b981_rank139_terminal.py
+      - .github/workflows/nl2-hu-b981-rank139-terminal.yml
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy phevaluator
+      - name: Read actual terminal UI action and replay archived native masks
+        run: |
+          mkdir -p "$RUNNER_TEMP/b981"
+          node tools/hu_b981_rank139_terminal.cjs "$RUNNER_TEMP/b981/route.json"
+          python tools/hu_b981_rank139_terminal.py --route "$RUNNER_TEMP/b981/route.json" --solver solver --out "$RUNNER_TEMP/b981"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b981-rank139-terminal-gate
+          path: ${{ runner.temp }}/b981/

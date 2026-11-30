@@ -1,0 +1,7 @@
+# B981 — rank139 terminal-action prerequisite
+
+B980 archive head 28083a53ff7821d1b51f3aa9de7290fd16653512 full batch audit 46394593799 completed successfully. Registry remains 158 CERT / 234 APPROX; model opportunity weight 1.2953481584 / 1.5293188403 = 84.700987%; 30 APPROX at or above 0.2% per hand. This is not measured unique-hand coverage.
+
+In B838 order, rank122/123 already have the documented SB isolator/CO caller 4bb range blocker; rank128 and rank136 prior scoped source attempts are retained. Rank139 has a distinct unresolved prerequisite: B955 preserved 1,136 common physical arrival pairs, but the legacy lock shadowed turn responses with flop marginals and did not verify the unlinked terminal UI action. B981 reads the actual terminal low:1 cell and independently replays the pinned GTO mask with exact actor, pot, stack, physical cards and action size. Only a positive exact GTO terminal action can produce a configuration-only corrected lock plan; old successful native GTO and legacy lock jobs are never rerun. No native dispatch, no promotion, no registry edits, no new formal lock or nonpolarized evidence. Even a positive plan needs authenticated corrected parent provenance, full history dedup and independent audit before any native work. No claim of global rank exhaustion.
+
+New source and full batch audit results are pending. PR #2 remains open draft; no merge or force push.
