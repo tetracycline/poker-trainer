@@ -1,0 +1,38 @@
+name: B975 rank109 two exact positive ingress witnesses
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - tools/hu_b975_rank109_positive_ingress.py
+      - data/nl2_hu_b975_rank109_positive_ingress.json
+      - .github/workflows/nl2-hu-b975-rank109-positive-ingress.yml
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Verify exact positive ingress, freeze root jobs and check archive collision leads
+        run: |
+          set -euo pipefail
+          python -m pip -q install numpy phevaluator==0.5.3.1
+          python tools/hu_b975_rank109_positive_ingress.py pinned-solver "$RUNNER_TEMP/b975"
+          git diff --exit-code -- data nl2.js nl2_hu_model.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B975-r109-positive-ingress
+          path: ${{ runner.temp }}/b975
+          if-no-files-found: warn
+          retention-days: 90
