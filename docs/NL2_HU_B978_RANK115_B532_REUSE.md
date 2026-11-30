@@ -1,0 +1,7 @@
+# B978 — rank115: actual B532 continuation reuse, no native dispatch
+
+B977 final archive head 7d23d40a1ab5d7b7a0cc931ac58ffbe079531c51 passed the independent full audit [46362713101](https://github.com/tetracycline/poker-trainer/actions/runs/46362713101). Current registry and frozen 392 weights independently recomputed: 158 CERT / 234 APPROX / 0 EST; 84.700987% modeled node opportunity coverage; 30 remaining high-frequency APPROX.
+
+B948/B949 already recorded the exact 7h6d4s/8c geometry and original GTO job hash (not a successful target-line strategy). B580's same-geometry 7h6c4h/8s menu lacks one-third sizing; do not repeat that negative. B532 run 45119248711 and specific GTO job 137508986016 completed successfully; artifact 14793354999 is available, digest pinned. Rather than rescan archives or rerun a native job, the new read-only replay authenticates the original root and subgame, checks both players' accepted flop actions, then actual turn check / CO b33 / BB call, with exact investment and blocker-safe paired reach. Only if original river nodes are exported does it evaluate both actual river check actions. Missing extraction remains unknown, and any turn-bound is not actual river strategy. The B532 exp_oop variant is not a CO-IP lock.
+
+No new CERT, locks, medium bets or solves. The new replay is pending its own audit; no registry edits or reference mutation by the workflow. No conclusion about other rank115 sources, and no new native dispatch authorized. PR #2 remains open draft; never merge or force push.
