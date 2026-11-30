@@ -1,4 +1,4 @@
-"""B992: bounded source-blind new UTG/CO ingress screen, rank157 then 158.
+"""B993: repair B992 terminal-cell gate, bounded new UTG/CO ingress screen.
 No native execution, no registry edit, no assumption of global history clearance.
 """
 import itertools,json,os,subprocess,sys
@@ -13,7 +13,7 @@ from hu_b895_archive_r158 import coverage
 from solve_hu_missing_branches import EXTRA_SPOTS
 
 RANKS="23456789TJQKA"
-PARENT="40573c8ef4cf548e34d21c8b7eaf36447f68366f"
+PARENT="a49b36f708cee5f0f6a61a25652ac7e291136ec3"
 SOLVER="abe310c3aad02dd4a7c77fb2831801fd490cf51b"
 BRANCH="fix/nl2-hu-lines-audit-20261118"
 SIZES={157:975,158:433}
@@ -40,13 +40,61 @@ def cohort():
                          selected_before_evaluation=selected,
                          retained_mentions=[dict(flop=f,source=hits[k]) for g in groups.values() for k,f in g.items() if k in hits])
 
+def terminal_gate(route):
+    """Never let an empty check subset abort later ranks or invent a check."""
+    fc={x["cell"] for x in route["flopIngress"]}
+    tc={x["cell"] for x in route["turnIngress"]}
+    if not fc or not tc:
+        raise ValueError("missing rendered predecessor cells: rank "+str(route["rank"]))
+    terminal={}
+    for row in route["river"]:
+        cell,action=row["cell"],row["action"]
+        if cell in terminal and terminal[cell]!=action:
+            raise ValueError("conflicting rendered terminal actions: "+cell)
+        terminal[cell]=action
+    if not terminal:
+        raise ValueError("empty rendered river model: rank "+str(route["rank"]))
+    checks={c:a for c,a in terminal.items() if a=="過"}
+    # Keep the B992 check-only target when it exists. If the renderer has
+    # no check, separately screen explicit supported bet labels, not a
+    # fabricated check or an unspecified action. Unknown labels stay blocked.
+    bet_labels={"下注 ⅓","下注 ½","下注 ¾","下注 1","下注 1¼","下注 1½","下注 2","下注 ¼","下注 ⅔"}
+    bets={c:a for c,a in terminal.items() if a in bet_labels}
+    selected=checks or bets
+    scope=("RENDERED_CHECK" if checks else
+           "RENDERED_BET_ALTERNATIVE_NO_CHECK" if bets else
+           "BLOCKED_NO_SUPPORTED_TERMINAL_LABEL")
+    return fc,tc,selected,dict(scope=scope,rendered_terminal_cells=terminal,
+                               selected_terminal_cells=selected,rendered_check_cells=len(checks))
+
+def self_test():
+    r=dict(rank=157,flopIngress=[dict(cell="A_high:0")],
+           turnIngress=[dict(cell="A_high:0")],
+           river=[dict(cell="A_high:0",action="下注 ½")])
+    fc,tc,rc,gate=terminal_gate(r)
+    assert fc==tc=={"A_high:0"} and rc=={"A_high:0":"下注 ½"}
+    assert gate["scope"]=="RENDERED_BET_ALTERNATIVE_NO_CHECK"
+    assert gate["rendered_check_cells"]==0
+    r["river"].append(dict(cell="A_high:1",action="過"))
+    _,_,rc,gate=terminal_gate(r)
+    assert rc=={"A_high:1":"過"} and gate["scope"]=="RENDERED_CHECK"
+    r["river"]=[dict(cell="A_high:0",action="unknown")]
+    _,_,rc,gate=terminal_gate(r)
+    assert not rc and gate["scope"]=="BLOCKED_NO_SUPPORTED_TERMINAL_LABEL"
+    for bad in (dict(r,flopIngress=[]),dict(r,turnIngress=[]),dict(r,river=[]),
+                dict(r,river=[dict(cell="A_high:0",action="過"),
+                              dict(cell="A_high:0",action="下注 ½")])):
+        try: terminal_gate(bad)
+        except ValueError: pass
+        else: raise AssertionError("malformed route accepted")
+    print("PASS B993 terminal gate regression (synthetic input only)")
+
 def first_witness(f,route,weights):
     dead=cards(f)
     combos=list(itertools.combinations([c for c in DECK if c not in dead],2))
-    fc={x["cell"] for x in route["flopIngress"]}
-    tc={x["cell"] for x in route["turnIngress"]}
-    rc={x["cell"] for x in route["river"] if x["action"]=="過"}
-    assert fc and tc and rc
+    fc,tc,rc,gate=terminal_gate(route)
+    if not rc:
+        return dict(status=gate["scope"],terminal_gate=gate,can_dispatch_native=False)
     def supported(h,seat):return all(weights[mode][seat][cls(h)]>=.005 for mode in weights)
     heroes=[h for h in combos if supported(h,0) and hand_cell("".join(h),f)[0] in fc]
     opponents=[v for v in combos if supported(v,1)]
@@ -60,19 +108,21 @@ def first_witness(f,route,weights):
         for h in hs:
             for river in DECK:
                 if river in cards(board) or river in h:continue
-                if hand_cell("".join(h),board+river)[0] not in rc:continue
+                river_cell=hand_cell("".join(h),board+river)[0]
+                if river_cell not in rc:continue
                 used=cards(board+river)|set(h)
                 v=next((v for v in opponents if used.isdisjoint(v)),None)
                 if v is None:continue
                 assert len(used|set(v))==9
                 return dict(status="STATIC_POSITIVE_NOT_NATIVE_REACH",fixed_turns=turns,screened_turns=counts,
                             flop_eligible_hero_combos=len(heroes),turn=t,river=river,
-                            hero=list(h),opponent=list(v),
+                            hero=list(h),opponent=list(v),terminal_gate=gate,
+                            target_river_action=rc[river_cell],
                             cells=[hand_cell("".join(h),b)[0] for b in (f,board,board+river)],
                             source_class_weights={mode:[weights[mode][0][cls(h)],weights[mode][1][cls(v)]] for mode in weights},
                             can_dispatch_native=False)
     return dict(status="NO_STATIC_WITNESS_IN_FIXED_TURNS",fixed_turns=turns,screened_turns=counts,
-                flop_eligible_hero_combos=len(heroes),can_dispatch_native=False)
+                flop_eligible_hero_combos=len(heroes),terminal_gate=gate,can_dispatch_native=False)
 
 def main(solver,out):
     assert os.environ["GITHUB_REPOSITORY"]=="tetracycline/poker-trainer"
@@ -111,6 +161,7 @@ def main(solver,out):
         assert r["flopIngressStatus"]=="RENDERED_PRIMARY_LINKS"
         assert all(x["action"]=="跟" for x in r["flopIngress"])
         assert all(x["action"]==("下注 ¾" if rank==157 else "下注 ⅓") for x in r["turnIngress"])
+    route_gates=[dict(rank=r["rank"],**terminal_gate(r)[3]) for r in routes]
     selected,inventory_report=cohort()
     # No root job is dispatched from this screen; a positive result is only
     # an admissible hypothesis for separate historical and native-source gates.
@@ -120,14 +171,17 @@ def main(solver,out):
             rows.append(dict(rank=r["rank"],model=r["id"],flop=f,
                              target_turn_paid_cents=SIZES[r["rank"]],**first_witness(f,r,weights)))
     out.mkdir(parents=True,exist_ok=False)
-    result=dict(schema="B992_UTG_NEW_SOURCE_BLIND_INGRESS_V1",coverage=cov,source_parent=PARENT,
+    result=dict(schema="B993_UTG_NEW_SOURCE_BLIND_INGRESS_V2",coverage=cov,source_parent=PARENT,route_gates=route_gates,
                 solver=SOLVER,inventory=inventory_report,rows=rows,prior_rank158_distinct_positive_flops=2,
                 native_solves=0,cert_promotions=0,formal_lock_additions=0,formal_nonpolarized_additions=0,
                 limitations=["Retained literal card mentions are conservative exclusions, not native job identities.",
                              "Untracked or expired historical artifacts are not cleared.",
                              "Range support and rendered cells do not prove any solved postflop action or pair reach.",
-                             "Fixed cohort and four fixed turns do not exhaust either rank or all higher-frequency ranks."])
+                             "Fixed cohort and four fixed turns do not exhaust either rank or all higher-frequency ranks.",
+                             "Non-check alternatives retain their actual rendered bet label; no solved action, size or policy reach is implied."])
     dump(out/"report.json",result)
     assert REG.read_bytes()==before
     print(json.dumps(dict(coverage=cov,selected=selected,rows=rows),ensure_ascii=False))
-if __name__=="__main__":main(Path(sys.argv[1]).resolve(),Path(sys.argv[2]).resolve())
+if __name__=="__main__":
+    if sys.argv[1:]==["--self-test"]: self_test()
+    else: main(Path(sys.argv[1]).resolve(),Path(sys.argv[2]).resolve())

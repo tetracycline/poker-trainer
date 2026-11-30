@@ -1,4 +1,4 @@
-name: B992 UTG rank157 rank158 new source-blind ingress
+name: B993 repair UTG rank157 rank158 terminal gate
 on:
   push:
     branches: [fix/nl2-hu-lines-audit-20261118]
@@ -26,12 +26,13 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip -q install numpy phevaluator==0.5.3.1
-          python tools/hu_b992_utg_new_ingress.py pinned-solver "$RUNNER_TEMP/b992"
+          python tools/hu_b992_utg_new_ingress.py --self-test
+          python tools/hu_b992_utg_new_ingress.py pinned-solver "$RUNNER_TEMP/b993"
           git diff --exit-code -- data nl2.js nl2_hu_model.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: B992-UTG-new-ingress
-          path: ${{ runner.temp }}/b992
+          name: B993-UTG-terminal-gate
+          path: ${{ runner.temp }}/b993
           if-no-files-found: warn
           retention-days: 90
