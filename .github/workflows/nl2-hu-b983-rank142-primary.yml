@@ -1,0 +1,33 @@
+name: NL2 B983 rank142 primary ingress gate
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - tools/hu_b983_rank142_primary.cjs
+      - tools/hu_b983_rank142_primary.py
+      - .github/workflows/nl2-hu-b983-rank142-primary.yml
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy phevaluator
+      - name: Exact rendered forward-link and old source boundary gate
+        run: |
+          mkdir -p "$RUNNER_TEMP/b983"
+          node tools/hu_b983_rank142_primary.cjs "$RUNNER_TEMP/b983/route.json"
+          python tools/hu_b983_rank142_primary.py "$RUNNER_TEMP/b983/route.json" "$RUNNER_TEMP/b983/report.json"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b983-rank142-primary
+          path: ${{ runner.temp }}/b983/
