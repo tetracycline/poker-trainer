@@ -1,0 +1,15 @@
+name: B1000 formal rank158 frequency priority audit
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['data/nl2_hu_b1000_233_approx_frequency_priority.*', 'tools/hu_b1000_frequency_priority_audit.py', '.github/workflows/nl2-hu-b1000-frequency-priority.yml']
+permissions: {contents: read}
+jobs:
+  priority:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python tools/hu_b1000_frequency_priority_audit.py
