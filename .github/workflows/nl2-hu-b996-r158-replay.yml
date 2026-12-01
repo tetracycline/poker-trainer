@@ -1,0 +1,38 @@
+name: B996 rank158 read-only B995 artifact recovery
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths: ['tools/hu_b996_r158_replay.py', '.github/workflows/nl2-hu-b996-r158-replay.yml']
+permissions: {contents: read, actions: read, pull-requests: read}
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - name: Authenticate raw B995 ZIPs, recover proofs without driver
+        run: |
+          set -euo pipefail
+          python -m pip -q install numpy phevaluator==0.5.3.1
+          python -m py_compile tools/hu_b996_r158_replay.py
+          python tools/hu_b996_r158_replay.py --solver pinned-solver --output "$RUNNER_TEMP/b996"
+          git diff --exit-code -- data nl2.js nl2_hu_model.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B996-R158-read-only-recovery
+          path: ${{ runner.temp }}/b996
+          if-no-files-found: warn
+          retention-days: 90
