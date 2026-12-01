@@ -11,6 +11,8 @@ import hu_b1005_rank75_preflight_repair as wrapper
 import hu_b830_rank75_new_monotone as worker
 
 BASE="3b6e044a6dc1f250107281465e9bdd11aa098bac"
+REPAIR_PARENT="0f61882898ab2298ca1c87bd516f6c9e486fcaab"
+SOLVER_PIN="abe310c3aad02dd4a7c77fb2831801fd490cf51b"
 RUN=46650421170
 AUDIT=46650420868
 REG="data/nl2_hu_multiboard_status_current.json"
@@ -22,7 +24,10 @@ PINS={
 def guard():
     h=os.environ["GITHUB_SHA"]
     assert os.environ["GITHUB_REPOSITORY"]==REPO and os.environ["GITHUB_REF"]=="refs/heads/"+BRANCH
-    assert git("rev-parse","HEAD")==h and git("rev-parse","HEAD^")==BASE
+    assert git("rev-parse","HEAD")==h and git("rev-parse","HEAD^")==REPAIR_PARENT
+    assert set(git("diff","--name-only",REPAIR_PARENT,h).splitlines())=={
+        "tools/hu_b1006_rank75_negative_archive.py",
+        "docs/NL2_HU_B1007_R75_ARCHIVE_CHECKOUT_REPAIR.md"}
     p=api("/pulls/2")
     assert (p["state"],p["draft"],p["merged"],p["head"]["repo"]["full_name"],p["head"]["ref"],p["head"]["sha"])==("open",True,False,REPO,BRANCH,h)
     assert git("hash-object",REG)=="d4c29b78300c8b3c41dbd13374d3ce8aa421c8a0"
@@ -46,7 +51,13 @@ def valid(z):
     assert all(not PurePosixPath(n).is_absolute() and ".." not in PurePosixPath(n).parts for n in z.namelist())
 def prepare(out,solver):
     parent=guard()
-    assert not git("status","--porcelain")
+    # The workflow deliberately checks the pinned solver out inside the trainer.
+    # Allow only this clean nested checkout, never arbitrary untracked or tracked changes.
+    assert solver==Path("pinned-solver").resolve()
+    assert git("-C",str(solver),"rev-parse","HEAD")==SOLVER_PIN
+    assert not git("-C",str(solver),"status","--porcelain")
+    assert not git("status","--porcelain","--untracked-files=no")
+    assert set(git("status","--porcelain","--untracked-files=normal").splitlines()) <= {"?? pinned-solver/"}
     receipts={"runs":{},"jobs":[],"artifacts":[]}
     for rid in (RUN,AUDIT):
         r=api("/actions/runs/"+str(rid))
