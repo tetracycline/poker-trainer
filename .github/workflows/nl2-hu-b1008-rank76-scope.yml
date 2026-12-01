@@ -1,0 +1,50 @@
+name: B1008 rank76 archived source and current lock-scope audit
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - '.github/workflows/nl2-hu-b1008-rank76-scope.yml'
+      - 'tools/hu_b1008_rank76_current_scope.py'
+permissions: {contents: read}
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: d9886707905cb909e60ded0fe213321286457a4e
+          path: historical-trainer
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Reauthenticate the three existing original B705 archives without solving
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/b1008"
+          cd historical-trainer
+          test "$(git rev-parse HEAD)" = d9886707905cb909e60ded0fe213321286457a4e
+          python tools/hu_rank76_b705_size_gate.py --archives "$GITHUB_WORKSPACE/data/solver_evidence" --solver "$GITHUB_WORKSPACE/pinned-solver" > "$RUNNER_TEMP/b1008/historical.json"
+      - name: Check the current street-specific lock scope across texture classes
+        run: |
+          set -euo pipefail
+          python tools/hu_b1008_rank76_current_scope.py --solver "$GITHUB_WORKSPACE/pinned-solver" --historical "$RUNNER_TEMP/b1008/historical.json" > "$RUNNER_TEMP/b1008/current.json"
+          cat "$RUNNER_TEMP/b1008/current.json"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B1008-rank76-readonly-scope
+          path: ${{ runner.temp }}/b1008
+          if-no-files-found: error
+          retention-days: 90
