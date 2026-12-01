@@ -1,0 +1,9 @@
+# B1003 — rank57 current renderer boundary and fresh rank75 ingress
+
+B1002 source audit [46620467156](https://github.com/tetracycline/poker-trainer/actions/runs/46620467156) and full audit [46620466946](https://github.com/tetracycline/poker-trainer/actions/runs/46620466946) completed success on a6a794a8. Detached archive fc7ed471931c65a4454afc1d553a760210950dbd is a single-parent child with only the three rank29 evidence files added, safely fast-forwarded. Ac4c2h has zero two-seat compatible pairs on 2c/3c/5c/6c; do not rerun the root or claim untested flops are exhausted.
+
+Next priority rank57 (0.767868%/hand): existing full ancestry proof at 61681538 reported 244218 rank states and zero joint upper-bound states; nine renderer/classifier files still match their old git blobs but nl2_hu_model.js changed to cf3682f6c04f8dae054010c8e4e192dbed31be56. Revalidate the *current* rendered route and rank upper bound once; do not rerun any B637/B664/B840/B877 roots or sixteen B901 negative turns. If the proof no longer matches, fail closed rather than silently skip rank57.
+
+Subject to that guard, rank75 (0.613597%/hand) is next. B807 provides one genuine positive distinct flop and a QJo/AQs witness. No root or turn is rerun; select at most four retained-source-unmentioned canonical monotone flops per T-high/9-high stratum before testing that witness with pinned ranges and rendered exact size. The static cohort may be empty; no native dispatch without a new positive ingress and full historical-job/receipt dedup. No global clearance claim. This is a bounded new cohort, not a repeated negative-source scan or a certificate.
+
+Registry unchanged, 159 CERT / 233 APPROX, 84.833533% modeled node-opportunity coverage (not distinct dealt hands), 29 high-frequency APPROX. No formal promotions, lock or half-pot additions. B1003 pending. PR #2 stays open draft, never merge or force push.
