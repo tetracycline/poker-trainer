@@ -1,0 +1,39 @@
+name: B1012 rank92-94 new source-blind static root cohort
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - 'tools/hu_b1012_rank92_new_root_cohort.py'
+      - '.github/workflows/nl2-hu-b1012-rank92-cohort.yml'
+permissions: {contents: read, pull-requests: read, actions: read}
+jobs:
+  cohort:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Freeze new root cohort and check exact UI and preflop upper-bound witnesses
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install -q numpy phevaluator==0.5.3.1
+          python tools/hu_b1012_rank92_new_root_cohort.py "$RUNNER_TEMP/b1012" pinned-solver
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B1012-rank92-94-static-root-cohort
+          path: ${{ runner.temp }}/b1012
+          if-no-files-found: error
+          retention-days: 90
