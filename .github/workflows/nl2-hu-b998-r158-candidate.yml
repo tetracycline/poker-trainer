@@ -1,4 +1,4 @@
-name: B998 rank158 exact viewer and detached registry candidate
+name: B999 rank158 exact viewer and detached registry candidate
 on:
   push:
     branches: [fix/nl2-hu-lines-audit-20261118]
@@ -27,7 +27,7 @@ jobs:
         run: |
           python -m pip install -q numpy phevaluator==0.5.3.1
           python -m py_compile tools/hu_b998_rank158_candidate.py
-          python tools/hu_b998_rank158_candidate.py prepare "$RUNNER_TEMP/b998" pinned-solver
+          python tools/hu_b998_rank158_candidate.py prepare "$RUNNER_TEMP/b999" pinned-solver
       - name: Full candidate audit (not just current branch)
         run: |
           set -euo pipefail
@@ -42,13 +42,13 @@ jobs:
           node tools/hu_b485_medium_viewers.cjs
           node tools/hu_b492_medium_tree_ui.cjs
           node tools/hu_b584_optional_river_ui.cjs
-          python tools/hu_current_medium_coverage.py --out "$RUNNER_TEMP/b998/medium.json"
+          python tools/hu_current_medium_coverage.py --out "$RUNNER_TEMP/b999/medium.json"
       - name: Create immutable detached commit, no ref writes
-        run: python tools/hu_b998_rank158_candidate.py detached "$RUNNER_TEMP/b998"
+        run: python tools/hu_b998_rank158_candidate.py detached "$RUNNER_TEMP/b999"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: B998-R158-detached-candidate
-          path: ${{ runner.temp }}/b998
+          name: B999-R158-detached-candidate
+          path: ${{ runner.temp }}/b999
           if-no-files-found: warn
           retention-days: 90

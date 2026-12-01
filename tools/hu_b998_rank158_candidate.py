@@ -20,8 +20,8 @@ from hu_board_reach_corrections import source_key
 from hu_trainer_route_gate import rendered_contract, compatible
 from hu_b997_rank158_archive import cards, pairs, DIGEST
 
-BASE="19cf5bf3c4ce5c6f2b32af08314c740023697f33"
-AUDIT=46578782776
+BASE="c4cc830c4cf9194c587d16bcdc6b63b26f726e65"
+AUDIT=46585846465
 D=Path("data")
 REG=D/"nl2_hu_multiboard_status_current.json"
 OLD=D/"solver_evidence/b895_rank158"
@@ -108,7 +108,38 @@ def sources(out, fl, t, river, rid, mode, report):
              archive_code="B998_R158_"+fl+"_"+mode,archive_sha256=digest)
     return s,archived,sha(tb)
 
+def same_public_history(board, flop, turn, river):
+    """Order of the three flop cards is not an action; turn and river order is."""
+    return (len(board)==10 and len(flop)==6 and len(turn)==len(river)==2
+            and cards(board[:6])==cards(flop) and board[6:]==turn+river
+            and len(cards(board))==5)
+
+def exact_terminal(sub, flop, turn, river):
+    matches=[n for n in sub["nodes"] if n["line"]==RIVER_LINE
+             and n["player"]==0 and same_public_history(n["board"],flop,turn,river)]
+    assert len(matches)==1, (flop,turn,river,"terminal match count",len(matches))
+    n=matches[0]
+    assert {"x","b50"}<=set(n["acts"]), (flop,turn,river,n["board"],n["acts"])
+    return n
+
+def regression():
+    # Same physical flop with a different serialization must match; swapped
+    # turn/river or absent exact menu must fail closed, never synthesize actions.
+    node=dict(line=RIVER_LINE,player=0,board="2h4dAc5c7d",acts=["x","b50"])
+    assert exact_terminal({"nodes":[node]},"Ac4d2h","5c","7d") is node
+    assert not same_public_history(node["board"],"Ac4d2h","7d","5c")
+    assert not same_public_history(node["board"],"Ac3d2h","5c","7d")
+    for invalid in (dict(node,acts=["x","b100"]),dict(node,player=1),
+                    dict(node,board="2h4dAc7d5c")):
+        try: exact_terminal({"nodes":[invalid]},"Ac4d2h","5c","7d")
+        except AssertionError: pass
+        else: raise AssertionError("invalid terminal admitted")
+    try: exact_terminal({"nodes":[node,node]},"Ac4d2h","5c","7d")
+    except AssertionError: pass
+    else: raise AssertionError("ambiguous terminal admitted")
+
 def prepare(out,solver):
+    regression()
     h=guarded();cov=coverage()
     full=api("/actions/runs/"+str(AUDIT))
     assert (full["head_sha"],full["status"],full["conclusion"])==(BASE,"completed","success")
@@ -128,9 +159,9 @@ def prepare(out,solver):
         temp=Path(td)
         for fl,t,river,rid in CASES:
             candidate,=[c for c in report["candidates"] if c["flop"]==fl]
-            public=candidate["board"]
-            assert cards(public[:6])==cards(fl) and public[6:]==t+river
-            pair=[];obs=[];deals=[];job_hashes=[]
+            archived_public=candidate["board"]
+            assert same_public_history(archived_public,fl,t,river)
+            pair=[];obs=[];deals=[];job_hashes=[];native_public=[]
             for mode in MODES:
                 s,archived,job_sha=sources(temp,fl,t,river,rid,mode,report)
                 r,sub,rj,j=s["root"],s["subgame"],s["root_job"],s["subgame_job"]
@@ -150,9 +181,11 @@ def prepare(out,solver):
                     assert actual["first_pattern_visible_nodes"].get(token,0)>0 and actual["driver_tree_nodes"].get(token,0)>0
                     assert actual["marginal_targets"][token]["source"]=="NL2.HU_facing_bet[2].by_size[≤33%]"
                 else: assert not j.get("locks") and not rj.get("locks") and not any(counts.values())
-                n,=[n for n in sub["nodes"] if n["line"]==RIVER_LINE and n["player"]==0 and cards(n["board"])==cards(public)]
+                n=exact_terminal(sub,fl,t,river)
                 assert (n["pot"],n["bets"],sub["stack"]-max(n["bets"]))==(2166,[433,433],8992)
-                assert n["board"]==public and {"x","b50"}<=set(n["acts"])
+                native_public.append(n["board"])
+                print(json.dumps(dict(flop=fl,mode=mode,archive_board=archived_public,
+                                      native_board=n["board"],native_actions=n["acts"])),flush=True)
                 p=proof(r,sub,n,game_reach(r,sub)[0])
                 physical=eligible(r,sub,n,route,p["compatible_action_mask_b64"])
                 as_pairs=lambda d:{(hh,oo) for hh,vs in d.items() for oo in vs}
@@ -162,6 +195,10 @@ def prepare(out,solver):
                          source_sha256=s["source_sha256"],archive_sha256=s["archive_sha256"],root_sha256=s["root_sha256"],
                          gto_gap_pct=sub["info"]["gto_expl_pct"],locked_hero_gap_pct=sub["info"].get("hero_gap_pct"),**counts)
                 obs.append(row)
+            # Existing viewer indexes exact native board strings, so never rewrite
+            # either source. If policies serialize differently, stop for a viewer fix.
+            assert len(native_public)==2 and native_public[0]==native_public[1], (fl,native_public)
+            public=native_public[0]
             common=deals[0]&deals[1];w=candidate["witness"]
             prior=w.get("shared_rendered_deals",w.get("shared_deals"))
             assert common==pairs(public,prior,candidate["shared_pairs"],candidate["shared_hero_combos"])
@@ -180,7 +217,7 @@ def prepare(out,solver):
             ext["boards"].append(b);ext["pins"].append(p)
             for name,row in zip(("gto_references","references"),obs):
                 medium[name][source_key(MODEL,row)]=row
-            witnesses.append(dict(flop=fl,board=public,shared_pairs=len(common),shared_heroes=len({hh for hh,oo in common}),
+            witnesses.append(dict(flop=fl,board=public,archived_board=archived_public,shared_pairs=len(common),shared_heroes=len({hh for hh,oo in common}),
                                   b50={v:r["b50"] for v,r in zip(MODES,obs)}))
     assert len({frozenset(cards(b["flop"])) for b in ext["boards"]})==3
     dump(EXT,ext);dump(MED,medium)
@@ -202,7 +239,7 @@ def prepare(out,solver):
     for p in extra: assert Path(p).is_file()
     assert set(git("ls-files","--others","--exclude-standard","data").splitlines())==extra
     medium_delta=sum(int(r["b50"]["candidate"]) for r in medium["gto_references"].values())
-    result=dict(schema="NL2_B998_R158_DETACHED_CANDIDATE_V1",parent=h,baseline=cov,candidate_only=True,rank=158,
+    result=dict(schema="NL2_B999_R158_DETACHED_CANDIDATE_V1",parent=h,baseline=cov,candidate_only=True,rank=158,
                 candidate_cert=159,candidate_approx=233,candidate_coverage_pct=str(pct),candidate_high_approx=high,
                 candidate_new_locks=3,candidate_new_gto_medium=medium_delta,native_solves=0,formal_promotions=0,
                 witnesses=witnesses,files={p:sha(Path(p).read_bytes()) for p in sorted(files)},
@@ -221,7 +258,7 @@ def detached(out):
         assert actual==want
         entries.append(dict(path=p,mode="100644",type="blob",sha=actual))
     tree=api("/git/trees",{"base_tree":api("/git/commits/"+h)["tree"]["sha"],"tree":entries})["sha"]
-    c=api("/git/commits",{"message":"B998 rank158 three audited exact native GTO/NL2 boards","tree":tree,"parents":[h]})
+    c=api("/git/commits",{"message":"B999 rank158 three audited exact native GTO/NL2 boards","tree":tree,"parents":[h]})
     assert c["tree"]["sha"]==tree and [p["sha"] for p in c["parents"]]==[h]
     dump(out/"detached-candidate.json",dict(result,candidate_commit=c["sha"],candidate_tree=tree,expected_sha=h,ref_updated=False,full_audit_completed=True,blobs=entries))
     print(json.dumps(dict(candidate_commit=c["sha"],expected_sha=h,ref_updated=False)))
