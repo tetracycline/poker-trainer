@@ -1,0 +1,80 @@
+name: B1004 two first frozen rank75 native candidates
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - 'tools/hu_b1004_rank75_frozen_native.py'
+      - '.github/workflows/nl2-hu-b1004-rank75-frozen-native.yml'
+permissions: {contents: read, actions: read, pull-requests: read}
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        flop: [Td3d2d, Td4d2d]
+    env:
+      FLOP: ${{ matrix.flop }}
+      GH_TOKEN: ${{ github.token }}
+      RAYON_NUM_THREADS: 2
+      NODE_OPTIONS: --max-old-space-size=4096
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Authenticate frozen ingress and historical source clearance
+        run: |
+          set -euo pipefail
+          python -m pip install -q numpy phevaluator==0.5.3.1
+          python tools/hu_b1004_rank75_frozen_native.py --preflight --flop "$FLOP" --solver pinned-solver --receipt "$RUNNER_TEMP/b1004-preflight.json" --ingress "$RUNNER_TEMP/b1003-original.zip" --output "$RUNNER_TEMP/b1004-root"
+      - uses: actions/checkout@v4
+        with:
+          repository: b-inary/postflop-solver
+          ref: 9d1509fe5077d019825f833eed04b16d342dfda1
+          path: pinned-solver/postflop/postflop-solver
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build pinned native driver
+        working-directory: pinned-solver/postflop/pfdriver
+        run: RUSTFLAGS='-A dangerous_implicit_autorefs' CARGO_BUILD_JOBS=2 cargo build --release --locked
+      - name: Solve unique original and preserve boundary extractions
+        run: |
+          set -euo pipefail
+          python tools/hu_b1004_rank75_frozen_native.py --flop "$FLOP" --solver pinned-solver --receipt "$RUNNER_TEMP/b1004-preflight.json" --ingress "$RUNNER_TEMP/b1003-original.zip" --checkpoint-only --output "$RUNNER_TEMP/b1004-root" --driver pinned-solver/postflop/pfdriver/target/release/pfdriver
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B1004-root-R75-${{ matrix.flop }}
+          path: ${{ runner.temp }}/b1004-root
+          if-no-files-found: error
+          retention-days: 90
+      - name: Read original checkpoint and verify both policies and replay without driver
+        run: |
+          set -euo pipefail
+          args=(--flop "$FLOP" --solver pinned-solver --receipt "$RUNNER_TEMP/b1004-preflight.json" --ingress "$RUNNER_TEMP/b1003-original.zip" --output "$RUNNER_TEMP/b1004-source")
+          python tools/hu_b1004_rank75_frozen_native.py "${args[@]}" --driver pinned-solver/postflop/pfdriver/target/release/pfdriver --checkpoint "$RUNNER_TEMP/b1004-root"
+          cp "$RUNNER_TEMP/b1004-source/proof.json" "$RUNNER_TEMP/b1004-proof.json"
+          python tools/hu_b1004_rank75_frozen_native.py "${args[@]}"
+          cmp "$RUNNER_TEMP/b1004-proof.json" "$RUNNER_TEMP/b1004-source/proof.json"
+          cmp "$RUNNER_TEMP/b1004-root/flop/job.json" "$RUNNER_TEMP/b1004-source/flop/job.json"
+          cmp "$RUNNER_TEMP/b1004-root/flop/result.json" "$RUNNER_TEMP/b1004-source/flop/result.json"
+          git diff --exit-code -- data nl2.js nl2_hu_model.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B1004-R75-${{ matrix.flop }}
+          path: |
+            ${{ runner.temp }}/b1004-source
+            ${{ runner.temp }}/b1004-preflight.json
+            ${{ runner.temp }}/b1003-original.zip
+          if-no-files-found: warn
+          retention-days: 90
