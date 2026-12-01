@@ -1,0 +1,5 @@
+# B1013 — Rank92/93/94 凍結新原根
+
+B1012 [來源 46731294307](https://github.com/tetracycline/poker-trainer/actions/runs/46731294307) 與 [完整稽核 46731293977](https://github.com/tetracycline/poker-trainer/actions/runs/46731293977) completed success。job 142943047642 確認208個同構類、119個留存來源命中、8個凍結新候選均有三格靜態必要條件 witness（24/24，非策略正例）；artifact 15531114975，3109 bytes，SHA256 0d8984a608ef393c8235f4589e16b276c1b1e4a88a5b54e34edff4101e28141b。完整稽核 job 142943046377：159 CERT / 233 APPROX，2475/2475 HU routes；B1012 priority 84.833533% 模型節點機會加權覆蓋率，29格 ≥0.2%/hand。PR head 及並發清查：open draft、無 queued/in_progress。
+
+依 B1012 凍結順序只派前兩個 6c3d2h、6c3c2h（rank92/93/94 同為0.446055%/hand）。各 rank 的靜態 witness turn 去重，至多3個固定 turn；先驗原始 ZIP、registry、CO_BB 100bb、路線、實體兩手、源碼及歷史 native 派發去重，任何命中或不完整即阻擋。沿用 B711 原生多尺寸 root/turn gate，先 GTO，再必要時真 NL2 邊際 partial hero-lock，保留原始 job/result SHA、b50 評估及無 driver 逐位元組重播。B711 的原有三個固定 root 不重解。這不是完整歷史無遺失保證，亦不是同一雙方實體手牌獨立 gate 的正式認證。每一候選 job 29 分鐘，無重跑；本批新增正式 CERT/lock/非極化皆0，不改 registry。尚未驗收，不稱 PASS；不等待或輪詢。PR #2 保持 open draft，不 merge、不 force push。
