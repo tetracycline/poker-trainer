@@ -1,0 +1,9 @@
+# B1022 — rank128 original negative evidence retention and frequency triage
+
+B1021 native [46812530840](https://github.com/tetracycline/poker-trainer/actions/runs/46812530840) and full audit [46812530689](https://github.com/tetracycline/poker-trainer/actions/runs/46812530689) both completed successfully at 4cc1d8d39f4f54fb2e3b58edff05da6a4dc39502. Both native jobs and their driver-free replays reported rank128 positive distinct flops=0, cert_promotions=0. Original artifact 15571584632 Qc4d2h, 575153 bytes, SHA256 34df00cd1438162ed684395f6dadc2020476f20b968611dbaf017bc79ce0e5a7; 15571389429 Qc3h2c, 612625 bytes, SHA256 53e32eb8f82a81f098238fd92ea11359575614e7f9dedb9b054f40cd9b252496. Digests match upload logs. The new workflow independently authenticates actual ZIP bytes, root/subgame evidence and driver-free replay, then creates a detached archive candidate only after full audit. No native rerun or automatic ref update.
+
+Fixed B1020 witness turns and at most 12 river boundaries per root; exact SB/BB b33 c/x b100 c/x, 600/9700 root. Negative stages remain pending independent replay. The untested K-high cohort is not classified as negative or cleared for dispatch. No claims about all runouts.
+
+Rank136 (0.253255%/hand) existing exact board count 1, B865 scoped negative originals Ac7h3d/Ts, Ah7d4c/Js, As6c3h/Td and B951 archived Ah7d4c/3s; do not repeat. Next review ranks139/141/142 (each 0.247341%/hand) after checking higher-frequency positive ingress and B953 onward history; no new solve authorized by this handoff.
+
+Registry 159 CERT / 233 APPROX / 0 EST; 84.833533% modeled node opportunity coverage, 29 high-frequency APPROX. Zero formal additions. B1022 pending execution and audit; candidate must be accepted using expected_sha only after full validation. PR #2 open draft, never merge or force push.
