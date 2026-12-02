@@ -1,0 +1,41 @@
+name: B1025 rank157 distinct texture ingress
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - 'tools/hu_b1025_rank157_texture_ingress.py'
+      - '.github/workflows/nl2-hu-b1025-rank157-texture-ingress.yml'
+permissions: {contents: read, pull-requests: read, actions: read}
+jobs:
+  ingress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Audit new texture strata without native dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/hu_b1025_rank157_texture_ingress.py
+          python -m pip install -q numpy phevaluator==0.5.3.1
+          python tools/hu_b1025_rank157_texture_ingress.py "$RUNNER_TEMP/b1025" pinned-solver
+          git diff --exit-code -- data nl2.js nl2_hu_model.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B1025-rank157-distinct-texture-ingress
+          path: ${{ runner.temp }}/b1025
+          if-no-files-found: error
+          retention-days: 90
