@@ -1,0 +1,36 @@
+name: B1031 rank157 exact archived collision adjudication
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - 'tools/hu_b1031_rank157_collision_adjudication.py'
+      - '.github/workflows/nl2-hu-b1031-rank157-collision-adjudication.yml'
+permissions: {contents: read, actions: read, pull-requests: read}
+jobs:
+  adjudicate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Verify exact B941 original and blocked preflight sources without driver
+        run: |
+          set -euo pipefail
+          python -m pip install -q numpy phevaluator==0.5.3.1
+          python tools/hu_b1031_rank157_collision_adjudication.py "$RUNNER_TEMP/b1031"
+      - name: Full independent registry and browser audit
+        run: |
+          node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
+          bash tools/hu_exact_batch_audit.sh data/nl2_hu_multiboard_status_current.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B1031-rank157-exact-collision-adjudication
+          path: ${{ runner.temp }}/b1031
+          if-no-files-found: error
+          retention-days: 90
