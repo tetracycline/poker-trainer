@@ -1,0 +1,68 @@
+name: B1054 rank114 remaining two B1052 frozen native roots
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - 'tools/hu_b1054_rank114_remaining_native.py'
+      - '.github/workflows/nl2-hu-b1054-rank114-remaining-native.yml'
+permissions: {contents: read, pull-requests: read, actions: read}
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    strategy:
+      fail-fast: false
+      matrix:
+        flop: [Jc4d2h, Tc3h2c]
+    env:
+      FLOP: ${{ matrix.flop }}
+      GH_TOKEN: ${{ github.token }}
+      NODE_OPTIONS: --max-old-space-size=1536
+      PYTHONDONTWRITEBYTECODE: '1'
+      RAYON_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: b-inary/postflop-solver
+          ref: 9d1509fe5077d019825f833eed04b16d342dfda1
+          path: pinned-solver/postflop/postflop-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Authenticate B1052 and original ranges; clear historical dispatches
+        run: |
+          set -euo pipefail
+          python -m pip -q install numpy phevaluator==0.5.3.1
+          mkdir -p "$RUNNER_TEMP/b1054/receipts"
+          artifact=14600026283
+          gh api "repos/tetracycline/poker-trainer/actions/artifacts/$artifact" > "$RUNNER_TEMP/b1054/receipts/$artifact.json"
+          gh api "repos/tetracycline/poker-trainer/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/b1054/receipts/$artifact.zip"
+          python tools/hu_b1054_rank114_remaining_native.py --flop "$FLOP" --solver pinned-solver --receipts "$RUNNER_TEMP/b1054/receipts" --output "$RUNNER_TEMP/b1054/native" --receipt "$RUNNER_TEMP/b1054/preflight.json" --ingress "$RUNNER_TEMP/b1054/b1052-original.zip" --preflight
+      - name: Compile pinned native driver
+        working-directory: pinned-solver/postflop/pfdriver
+        run: RUSTFLAGS='-A dangerous_implicit_autorefs' CARGO_BUILD_JOBS=2 cargo build --release --locked
+      - name: Solve one new original and replay saved sources without driver
+        run: |
+          set -euo pipefail
+          args=(--flop "$FLOP" --solver pinned-solver --receipts "$RUNNER_TEMP/b1054/receipts" --output "$RUNNER_TEMP/b1054/native" --receipt "$RUNNER_TEMP/b1054/preflight.json" --ingress "$RUNNER_TEMP/b1054/b1052-original.zip")
+          python tools/hu_b1054_rank114_remaining_native.py "${args[@]}" --driver pinned-solver/postflop/pfdriver/target/release/pfdriver
+          cp "$RUNNER_TEMP/b1054/native/proof.json" "$RUNNER_TEMP/b1054-original-proof.json"
+          python tools/hu_b1054_rank114_remaining_native.py "${args[@]}"
+          cmp "$RUNNER_TEMP/b1054-original-proof.json" "$RUNNER_TEMP/b1054/native/proof.json"
+          git diff --exit-code -- data nl2.js nl2_hu_model.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B1054-R114-${{ matrix.flop }}
+          path: ${{ runner.temp }}/b1054
+          if-no-files-found: warn
+          retention-days: 90
