@@ -1,0 +1,68 @@
+name: B1056 rank114 first native root after authenticated B776 collision
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - 'tools/hu_b1056_rank114_collision_native.py'
+      - '.github/workflows/nl2-hu-b1056-rank114-collision-native.yml'
+permissions: {contents: read, pull-requests: read, actions: read}
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    strategy:
+      fail-fast: false
+      matrix:
+        flop: [Tc3h2c]
+    env:
+      FLOP: ${{ matrix.flop }}
+      GH_TOKEN: ${{ github.token }}
+      NODE_OPTIONS: --max-old-space-size=1536
+      PYTHONDONTWRITEBYTECODE: '1'
+      RAYON_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: b-inary/postflop-solver
+          ref: 9d1509fe5077d019825f833eed04b16d342dfda1
+          path: pinned-solver/postflop/postflop-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Authenticate B1052 and original ranges; clear historical dispatches
+        run: |
+          set -euo pipefail
+          python -m pip -q install numpy phevaluator==0.5.3.1
+          mkdir -p "$RUNNER_TEMP/b1056/receipts"
+          artifact=14600026283
+          gh api "repos/tetracycline/poker-trainer/actions/artifacts/$artifact" > "$RUNNER_TEMP/b1056/receipts/$artifact.json"
+          gh api "repos/tetracycline/poker-trainer/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/b1056/receipts/$artifact.zip"
+          python tools/hu_b1056_rank114_collision_native.py --flop "$FLOP" --solver pinned-solver --receipts "$RUNNER_TEMP/b1056/receipts" --output "$RUNNER_TEMP/b1056/native" --receipt "$RUNNER_TEMP/b1056/preflight.json" --ingress "$RUNNER_TEMP/b1056/b1052-original.zip" --preflight
+      - name: Compile pinned native driver
+        working-directory: pinned-solver/postflop/pfdriver
+        run: RUSTFLAGS='-A dangerous_implicit_autorefs' CARGO_BUILD_JOBS=2 cargo build --release --locked
+      - name: Solve one new original and replay saved sources without driver
+        run: |
+          set -euo pipefail
+          args=(--flop "$FLOP" --solver pinned-solver --receipts "$RUNNER_TEMP/b1056/receipts" --output "$RUNNER_TEMP/b1056/native" --receipt "$RUNNER_TEMP/b1056/preflight.json" --ingress "$RUNNER_TEMP/b1056/b1052-original.zip")
+          python tools/hu_b1056_rank114_collision_native.py "${args[@]}" --driver pinned-solver/postflop/pfdriver/target/release/pfdriver
+          cp "$RUNNER_TEMP/b1056/native/proof.json" "$RUNNER_TEMP/b1056-original-proof.json"
+          python tools/hu_b1056_rank114_collision_native.py "${args[@]}"
+          cmp "$RUNNER_TEMP/b1056-original-proof.json" "$RUNNER_TEMP/b1056/native/proof.json"
+          git diff --exit-code -- data nl2.js nl2_hu_model.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B1056-R114-${{ matrix.flop }}
+          path: ${{ runner.temp }}/b1056
+          if-no-files-found: warn
+          retention-days: 90
