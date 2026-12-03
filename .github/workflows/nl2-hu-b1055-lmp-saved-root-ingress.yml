@@ -1,0 +1,32 @@
+name: B1055 LMP saved root and collision ingress
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - 'tools/hu_b1055_lmp_saved_root_ingress.py'
+      - '.github/workflows/nl2-hu-b1055-lmp-saved-root-ingress.yml'
+permissions: {contents: read, pull-requests: read, actions: read}
+jobs:
+  ingress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Authenticate saved sources and inspect exact shared-root boundaries
+        run: |
+          python -m pip -q install numpy phevaluator==0.5.3.1
+          python tools/hu_b1055_lmp_saved_root_ingress.py "$RUNNER_TEMP/b1055"
+          git diff --exit-code -- data nl2.js nl2_hu_model.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B1055-LMP-saved-root-ingress
+          path: ${{ runner.temp }}/b1055
+          if-no-files-found: warn
+          retention-days: 90
