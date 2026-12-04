@@ -1,0 +1,51 @@
+name: B1060 rank114 saved-root continuation
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - 'tools/hu_b1060_rank114_checkpoint_continuation.py'
+      - '.github/workflows/nl2-hu-b1060-rank114-checkpoint-continuation.yml'
+permissions: {contents: read, pull-requests: read, actions: read}
+jobs:
+  continuation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tetracycline/poker-solver
+          ref: abe310c3aad02dd4a7c77fb2831801fd490cf51b
+          path: pinned-solver
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: b-inary/postflop-solver
+          ref: 9d1509fe5077d019825f833eed04b16d342dfda1
+          path: pinned-solver/postflop/postflop-solver
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Authenticate completed original root and replay boundary
+        run: |
+          python -m pip -q install numpy phevaluator==0.5.3.1
+          python tools/hu_b1060_rank114_checkpoint_continuation.py prepare "$RUNNER_TEMP/b1060"
+      - name: Compile pinned driver
+        working-directory: pinned-solver/postflop/pfdriver
+        run: RUSTFLAGS='-A dangerous_implicit_autorefs' CARGO_BUILD_JOBS=2 cargo build --release --locked
+      - name: Missing turn and actor lock only with no-driver replay
+        run: |
+          python tools/hu_b1060_rank114_checkpoint_continuation.py run "$RUNNER_TEMP/b1060" pinned-solver pinned-solver/postflop/pfdriver/target/release/pfdriver
+          git diff --exit-code -- data nl2.js nl2_hu_model.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B1060-R114-Jc4d2h-saved-root-continuation
+          path: ${{ runner.temp }}/b1060
+          if-no-files-found: warn
+          retention-days: 90
