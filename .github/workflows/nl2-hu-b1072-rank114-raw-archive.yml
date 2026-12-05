@@ -1,0 +1,39 @@
+name: B1072 preserve B1068 and B1069 original evidence
+on:
+  push:
+    branches: [fix/nl2-hu-lines-audit-20261118]
+    paths:
+      - 'tools/hu_b1072_rank114_raw_archive.py'
+      - '.github/workflows/nl2-hu-b1072-rank114-raw-archive.yml'
+permissions: {contents: read, actions: read, pull-requests: read}
+jobs:
+  archive:
+    permissions: {contents: write, actions: read, pull-requests: read}
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Authenticate and replay original ZIP without native driver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/hu_b1072_rank114_raw_archive.py prepare "$RUNNER_TEMP/b1072"
+      - name: Full independent registry and browser audit
+        run: |
+          node tools/hu_extension_runtime_test.cjs data/nl2_hu_multiboard_status_current.json
+          bash tools/hu_exact_batch_audit.sh data/nl2_hu_multiboard_status_current.json
+      - name: Create audited single-parent candidate without ref movement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/hu_b1072_rank114_raw_archive.py upload "$RUNNER_TEMP/b1072"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B1072-detached-original-evidence
+          path: ${{ runner.temp }}/b1072
+          if-no-files-found: error
+          retention-days: 90

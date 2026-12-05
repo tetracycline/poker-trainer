@@ -1,0 +1,7 @@
+# B1072 — preserve original rank114/116/118 evidence before artifact expiry
+
+B1071 full audit [47567969881](https://github.com/tetracycline/poker-trainer/actions/runs/47567969881) completed successfully on 8efdb0492c94b1947629c033207f2cfa614d35f2. Current frozen rank/current registry join: 159 CERT / 233 APPROX / 0 EST, 392 matched weights, 84.8335330418% model opportunity coverage, 29 APPROX >=0.2% per hand. No independent-hand coverage claim.
+
+B1070 and B1071 retained only receipts and replayers; B1069 original 19,008,414-byte ZIP contains the byte-identical B1068 root ZIP, and expires March 5, 2027. Preserve one copy of the outer ZIP after metadata, digest, CRC, nested-root, and both existing independent policy replays pass. This is retention of an already completed original, not a new native solve or repeated negative research. Full independent audit must succeed before a single-parent detached archive candidate is emitted; externally verify the candidate and use expected_sha fast-forward only. No branch movement in CI. No change to CERT, locks, or b50 assessment.
+
+Rank122/123 existing matching four-blind SB-isolator geometry/range blocks remain; rank128 B1024 completed the frozen K/Q cohort with scoped negatives. No new qualified ingress identified from those records; not a claim of globally exhausted candidates. Archive job and full audit pending at dispatch. PR #2 stays open draft; no force push, merge, or other branch.
