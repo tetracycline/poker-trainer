@@ -1,0 +1,112 @@
+{
+  "schema": "NL2_HU_B1065_R114_B1064_TIMEOUT_ARCHIVE_V1",
+  "rank": 114,
+  "model_id": "ln-iso-lmp_r_model-asilzt",
+  "status": "BLOCKED_NATIVE_ROOT_TIMEOUT_NO_RESULT",
+  "flop": "2c2dKc",
+  "turn": "4d",
+  "spot": "LMP_CO_BB",
+  "actor": 0,
+  "requested_line": "x x/x b66 c/",
+  "root_pot_chips": 250,
+  "root_stack_chips": 9900,
+  "source_commit": "8bdf59a237096bbe70b6857a2ef01f47489bef46",
+  "source_run": 47522519817,
+  "source_job": 145681812794,
+  "source_run_conclusion": "failure",
+  "source_step_timeout_minutes": 20,
+  "source_full_audit_run": 47522519804,
+  "source_full_audit_conclusion": "success",
+  "artifact": {
+    "id": 15935200355,
+    "name": "B1064-R114-2c2dKc",
+    "size_bytes": 8920831,
+    "sha256": "bb224e674a62106f83e4353ee224bb695ffa98d40507adcf3743fda28d5096d0",
+    "expires_at": "2027-03-05T12:59:16Z",
+    "downloaded_and_sha256_verified": true,
+    "zip_crc_all_members_verified": true,
+    "members": [
+      {
+        "path": "native/flop/job.json",
+        "bytes": 3306,
+        "sha256": "0d6ba046fb161777236c8c13215ad45cd9270c8a7ba30064b8a8f6ce98acef81",
+        "git_blob_sha": "46f55cd958eb150bc955bf25a89fc5ce72555315",
+        "retained_as": "original-flop-job.json"
+      },
+      {
+        "path": "preflight.json",
+        "bytes": 5120,
+        "sha256": "5585d53670ce823fb5c3ef041e0b4285d8b3012bf2bc68a61929550ae6270a02",
+        "git_blob_sha": "0e6cd7b83e84139da0ecdd1f6267422909718f5f",
+        "retained_as": "original-preflight.json"
+      },
+      {
+        "path": "b1052-original.zip",
+        "bytes": 7919,
+        "sha256": "fcea0015a941ab481d2cf50838bfe831d752d87b11e8797078d53f31c1118445"
+      },
+      {
+        "path": "receipts/14600026283.json",
+        "bytes": 746,
+        "sha256": "ff21740950f9503aeba01ebfe77bd23f4253cab085167b73917950b5e7853b01"
+      },
+      {
+        "path": "receipts/14600026283.zip",
+        "bytes": 8931112,
+        "sha256": "7583287177315c74022553f0b64dc91d39c95a9dee0f84329dd99b22564c273e"
+      }
+    ]
+  },
+  "step_verdicts": {
+    "historical_preflight": "success",
+    "resource_gate_and_compile": "success",
+    "native_and_replay": "failure_timeout",
+    "artifact_upload": "success"
+  },
+  "native_root_job_present": true,
+  "native_root_result_present": false,
+  "native_subgame_result_present": false,
+  "proof_present": false,
+  "completed_native_roots_added": 0,
+  "new_certified_flops": 0,
+  "previous_positive_flops": [
+    "Th5d2c",
+    "2c2dJh"
+  ],
+  "historical_collision_flop": "2c2d9c",
+  "unexecuted_static_only_flops": [
+    "Jc5d2h",
+    "Jc3h2c"
+  ],
+  "no_claim_zero_reach": true,
+  "no_claim_global_exhaustion": true,
+  "no_repeat_same_timed_out_configuration_without_materially_changed_resource_or_solver_mechanism": true,
+  "registry_mutated": false,
+  "formal_promotions": 0,
+  "formal_lock_additions": 0,
+  "formal_nonpolarized_additions": 0,
+  "coverage": {
+    "cert": 159,
+    "approx": 233,
+    "est": 0,
+    "model_count": 392,
+    "weight_sum": 1.5293188403,
+    "cert_weight_sum": 1.2973752037,
+    "modeled_node_opportunity_share_pct": 84.83353304177562,
+    "remaining_at_least_0_2_pct_per_hand": 29,
+    "weight_mismatch_count": 0
+  },
+  "next_frequency_review": {
+    "ranks": [
+      115,
+      116,
+      118
+    ],
+    "sources": [
+      "B947",
+      "B949",
+      "B980"
+    ],
+    "verdict": "existing scoped negatives and historical identity collisions only; do not replay these sources or treat them as global exhaustion"
+  }
+}
